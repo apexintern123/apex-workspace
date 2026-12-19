@@ -41,3 +41,6 @@ next-env.d.ts
 .env.*.local
 *service-account*.json
 *firebase-adminsdk*.json
+
+# downloads
+*.zip

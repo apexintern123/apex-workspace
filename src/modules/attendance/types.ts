@@ -8,3 +8,28 @@ export type SessionRow = {
   status: AttendanceStatus;
   dateKey: string;
 };
+
+export type AdminSessionRow = SessionRow & {
+  uid: string;
+  employeeId: string;
+  name: string;
+  edited: boolean;
+};
+
+export type WorkingNowRow = {
+  uid: string;
+  name: string;
+  employeeId: string;
+  since: string;
+  stale: boolean; // started before today and never closed
+};
+
+export type OverviewData = {
+  totalEmployees: number;
+  working: number;
+  completed: number;
+  notClockedIn: number;
+  secondsToday: number;
+  workingNow: WorkingNowRow[];
+  serverNow: string;
+};

@@ -18,3 +18,9 @@ export type EmployeeRow = {
   employmentStatus: EmploymentStatus;
   joiningDate: string;
 };
+
+export type EmployeeDetail = EmployeeRow & {
+  phone: string;
+  hourlyRate: number | null;
+  monthlySalary: number | null;
+};

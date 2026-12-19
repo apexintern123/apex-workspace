@@ -21,6 +21,12 @@ export async function handle(fn: () => Promise<Response>): Promise<Response> {
     if (e instanceof ZodError) {
       return NextResponse.json({ error: e.issues[0]?.message ?? "Invalid input" }, { status: 400 });
     }
+    if ((e as { code?: number })?.code === 9) {
+      return NextResponse.json(
+        { error: "The database index is still being set up. Try again in a few minutes." },
+        { status: 503 },
+      );
+    }
     console.error(e);
     return NextResponse.json({ error: "Something went wrong. Try again." }, { status: 500 });
   }

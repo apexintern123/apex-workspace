@@ -1,0 +1,70 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ChevronLeft } from "lucide-react";
+import { requirePage } from "@/lib/auth/guards";
+import { getEmployee } from "@/modules/employees/server/service";
+import { listSessionsForAdmin } from "@/modules/attendance/server/admin";
+import { AdminSessionList } from "@/modules/attendance/components/AdminSessionList";
+import { AddSessionForm } from "@/modules/attendance/components/AddSessionForm";
+import { EmployeeEditForm } from "@/modules/employees/components/EmployeeEditForm";
+import { card } from "@/components/ui/styles";
+
+export default async function EmployeePage({ params }: { params: { uid: string } }) {
+  await requirePage("admin");
+  const employee = await getEmployee(params.uid);
+  if (!employee) notFound();
+  const history = await listSessionsForAdmin(params.uid, 60);
+  const active = employee.employmentStatus === "active";
+
+  const rows: [string, string][] = [
+    ["Employee ID", employee.employeeId],
+    ["Email", employee.email],
+    ["Role", employee.role === "admin" ? "Administrator" : "Employee"],
+    ["Joined", employee.joiningDate],
+  ];
+
+  return (
+    <>
+      <Link href="/admin/employees" className="mb-3 inline-flex min-h-11 items-center gap-1 text-sm text-slate-600">
+        <ChevronLeft className="h-4 w-4" aria-hidden /> Employees
+      </Link>
+
+      <div className="mb-5 flex flex-wrap items-center gap-2">
+        <h1 className="text-xl font-semibold text-navy-900 sm:text-2xl">{employee.name}</h1>
+        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
+          {active ? "Active" : "Disabled"}
+        </span>
+      </div>
+
+      <dl className={`${card} mb-6 divide-y divide-slate-200`}>
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex items-center justify-between gap-4 px-4 py-3">
+            <dt className="text-sm text-slate-500">{label}</dt>
+            <dd className="truncate text-sm font-medium text-navy-900">{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <details className="mb-8">
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-navy-900">Edit details</summary>
+        <div className="mt-2">
+          <EmployeeEditForm employee={employee} />
+        </div>
+      </details>
+
+      <h2 className="mb-3 text-sm font-semibold text-navy-900">Attendance history</h2>
+      {employee.role === "worker" && (
+        <div className="mb-3">
+          <AddSessionForm uid={employee.uid} />
+        </div>
+      )}
+      {history.indexMissing ? (
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          History needs a one-time database index. Deploy it (see the README), then reload.
+        </p>
+      ) : (
+        <AdminSessionList rows={history.rows} showEmployee={false} />
+      )}
+    </>
+  );
+}

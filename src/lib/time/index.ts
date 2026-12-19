@@ -66,3 +66,47 @@ export function formatIstDay(date: Date): string {
 export function formatIstLongDate(date: Date): string {
   return istFormat({ weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(date);
 }
+
+/** Move a "YYYY-MM-DD" date key by whole days. */
+export function shiftDateKey(key: string, days: number): string {
+  const d = new Date(`${key}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Monday of the week containing the date key. */
+export function weekStartKey(key: string): string {
+  const dow = (new Date(`${key}T00:00:00Z`).getUTCDay() + 6) % 7;
+  return shiftDateKey(key, -dow);
+}
+
+export function monthStartKey(key: string): string {
+  return `${key.slice(0, 8)}01`;
+}
+
+/** Start of an IST calendar day as an instant. India has no daylight saving, so +05:30 is fixed. */
+export function startOfIstDay(key: string): Date {
+  return new Date(`${key}T00:00:00+05:30`);
+}
+
+/** "2026-12-18T09:05" typed in IST (datetime-local input) to an instant. Returns null if invalid. */
+export function istLocalToDate(local: string): Date | null {
+  const d = new Date(`${local}:00+05:30`);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/** Instant to "2026-12-18T09:05" in IST, for prefilling datetime-local inputs. */
+export function dateToIstLocal(date: Date): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: BRAND.timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(date);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
+  const hour = get("hour") === "24" ? "00" : get("hour");
+  return `${get("year")}-${get("month")}-${get("day")}T${hour}:${get("minute")}`;
+}

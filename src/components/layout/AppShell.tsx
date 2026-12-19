@@ -9,6 +9,7 @@ type Props = {
   children: React.ReactNode;
 };
 
+/** Phone: top bar plus bottom tab bar. Desktop (lg+): left sidebar. */
 export function AppShell({ items, user, roleLabel, children }: Props) {
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[15rem_1fr]">
@@ -30,17 +31,21 @@ export function AppShell({ items, user, roleLabel, children }: Props) {
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        <header className="border-b border-slate-200 bg-white pt-3 lg:hidden">
-          <div className="flex items-center justify-between px-4 pb-2">
-            <div>
+        <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur lg:hidden">
+          <div className="flex min-h-14 items-center justify-between px-4">
+            <div className="min-w-0">
               <p className="text-sm font-semibold text-navy-900">{BRAND.productName}</p>
-              <p className="text-xs text-slate-500">{user.name}</p>
+              <p className="truncate text-xs text-slate-500">{user.name}</p>
             </div>
             <SignOutButton />
           </div>
-          <NavLinks items={items} variant="top" />
         </header>
-        <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:py-10">{children}</main>
+
+        <main className="mx-auto w-full max-w-5xl px-4 pb-28 pt-5 sm:px-6 lg:pb-10 lg:pt-10">{children}</main>
+
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
+          <NavLinks items={items} variant="bottom" />
+        </div>
       </div>
     </div>
   );

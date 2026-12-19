@@ -39,7 +39,7 @@ npx firebase-tools login
 npx firebase-tools deploy --only firestore:indexes --project apex-workspace-c66a5
 ```
 
-It takes a minute or two to finish building. Until then, the history list shows a short notice instead of data.
+It deploys two indexes (history, and attendance filtered by employee). Re-run this command whenever `firestore.indexes.json` changes. Each takes a minute or two to build; until then the affected lists show a short notice instead of data.
 
 ## Git
 

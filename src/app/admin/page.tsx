@@ -1,38 +1,72 @@
 import Link from "next/link";
 import { requirePage } from "@/lib/auth/guards";
+import { getOverview } from "@/modules/attendance/server/admin";
 import { countOverview } from "@/modules/employees/server/service";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { AutoRefresh } from "@/components/layout/AutoRefresh";
+import { card } from "@/components/ui/styles";
+import { formatDuration, formatIst, formatIstClock } from "@/lib/time";
 
 export default async function AdminPage() {
   await requirePage("admin");
-  const { totalEmployees, activeEmployees, pendingRequests } = await countOverview();
+  const [o, counts] = await Promise.all([getOverview(), countOverview()]);
 
   const stats = [
-    { label: "Employees", value: totalEmployees },
-    { label: "Active", value: activeEmployees },
-    { label: "Pending requests", value: pendingRequests },
+    { label: "Employees", value: String(o.totalEmployees) },
+    { label: "Working now", value: String(o.working) },
+    { label: "Completed today", value: String(o.completed) },
+    { label: "Not clocked in", value: String(o.notClockedIn) },
   ];
 
   return (
     <>
-      <PageHeader title="Overview" />
-      <div className="grid gap-3 sm:grid-cols-3">
+      <AutoRefresh seconds={60} />
+      <PageHeader title="Overview" description={`Updated ${formatIstClock(new Date(o.serverNow))}. Refreshes every minute.`} />
+
+      {counts.pendingRequests > 0 && (
+        <Link href="/admin/employees" className="mb-4 flex min-h-11 items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
+          <span>
+            {counts.pendingRequests} {counts.pendingRequests === 1 ? "person is" : "people are"} waiting for approval
+          </span>
+          <span aria-hidden>Review</span>
+        </Link>
+      )}
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {stats.map((s) => (
-          <div key={s.label} className="rounded-xl border border-slate-200 bg-white p-4">
+          <div key={s.label} className={`${card} p-4`}>
             <p className="text-sm text-slate-500">{s.label}</p>
             <p className="mt-1 text-2xl font-semibold text-navy-900">{s.value}</p>
           </div>
         ))}
+        <div className={`${card} col-span-2 p-4 lg:col-span-1`}>
+          <p className="text-sm text-slate-500">Hours today</p>
+          <p className="mt-1 text-2xl font-semibold text-navy-900">{formatDuration(o.secondsToday)}</p>
+        </div>
       </div>
-      {pendingRequests > 0 && (
-        <p className="mt-6 text-sm text-slate-600">
-          {pendingRequests} {pendingRequests === 1 ? "person is" : "people are"} waiting for approval.{" "}
-          <Link href="/admin/employees" className="font-medium text-navy-900 underline">
-            Review requests
-          </Link>
-        </p>
+
+      <h2 className="mb-3 mt-8 text-sm font-semibold text-navy-900">Working now</h2>
+      {o.workingNow.length === 0 ? (
+        <p className={`${card} px-4 py-8 text-center text-sm text-slate-500`}>Nobody is clocked in right now.</p>
+      ) : (
+        <ul className={`${card} divide-y divide-slate-200`}>
+          {o.workingNow.map((w) => (
+            <li key={w.uid}>
+              <Link href={`/admin/employees/${w.uid}`} className="flex min-h-14 items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-navy-900">
+                    {w.name} <span className="font-normal text-slate-400">· {w.employeeId}</span>
+                  </p>
+                  <p className="text-sm text-slate-500">Since {formatIst(new Date(w.since))}</p>
+                </div>
+                {w.stale && (
+                  <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">Needs correction</span>
+                )}
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
-      <p className="mt-6 text-sm text-slate-500">Live attendance and hours worked arrive in Phase 3 and 4.</p>
     </>
   );
 }

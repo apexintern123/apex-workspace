@@ -9,7 +9,7 @@ import type { SessionRow } from "../types";
 
 type Worker = { uid: string; name: string; employeeId: string };
 
-function toRow(id: string, x: DocumentData): SessionRow {
+export function toRow(id: string, x: DocumentData): SessionRow {
   return {
     id,
     clockInAt: tsToIso(x.clockInAt) ?? new Date(0).toISOString(),

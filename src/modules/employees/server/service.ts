@@ -4,9 +4,9 @@ import { adminAuth, adminDb } from "@/lib/firebase/admin";
 import { ApiError } from "@/lib/api/http";
 import { tsToIso } from "@/lib/firebase/serialize";
 import { istDateKey } from "@/lib/time";
-import type { ApproveInput } from "@/lib/validation/employees";
+import type { ApproveInput, UpdateEmployeeInput } from "@/lib/validation/employees";
 import type { EmploymentStatus, Role } from "@/types";
-import type { EmployeeRow, PendingRow } from "../types";
+import type { EmployeeDetail, EmployeeRow, PendingRow } from "../types";
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
@@ -152,4 +152,41 @@ export async function setEmployeeStatus(adminUid: string, uid: string, status: E
 
   // Cut off any signed-in sessions straight away. They see the disabled screen on next sign-in.
   if (status === "inactive") await adminAuth().revokeRefreshTokens(uid);
+}
+
+export async function getEmployee(uid: string): Promise<EmployeeDetail | null> {
+  const snap = await adminDb().collection("users").doc(uid).get();
+  if (!snap.exists) return null;
+  const x = snap.data() ?? {};
+  return {
+    uid,
+    name: str(x.name),
+    email: str(x.email),
+    employeeId: str(x.employeeId),
+    role: (x.role === "admin" ? "admin" : "worker") as Role,
+    designation: str(x.designation),
+    department: str(x.department),
+    employmentStatus: (x.employmentStatus === "active" ? "active" : "inactive") as EmploymentStatus,
+    joiningDate: str(x.joiningDate),
+    phone: str(x.phone),
+    hourlyRate: typeof x.hourlyRate === "number" ? x.hourlyRate : null,
+    monthlySalary: typeof x.monthlySalary === "number" ? x.monthlySalary : null,
+  };
+}
+
+export async function updateEmployee(adminUid: string, uid: string, input: UpdateEmployeeInput) {
+  const db = adminDb();
+  const ref = db.collection("users").doc(uid);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new ApiError(404, "Employee not found.");
+    tx.update(ref, { ...input, updatedAt: FieldValue.serverTimestamp() });
+    tx.set(db.collection("auditLogs").doc(), {
+      action: "EMPLOYEE_UPDATED",
+      targetUid: uid,
+      performedBy: adminUid,
+      detail: { employeeId: str(snap.data()?.employeeId) },
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  });
 }
