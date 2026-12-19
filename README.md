@@ -30,6 +30,17 @@ Never commit `.env.local`, never paste the key into chat, and keep the JSON file
 
 After that, everyone else is approved from **Admin > Employees > Pending requests**.
 
+## Database index (once, for attendance history)
+
+History queries need a Firestore index. From the project folder, signed in as the Google account that owns the Firebase project:
+
+```
+npx firebase-tools login
+npx firebase-tools deploy --only firestore:indexes --project apex-workspace-c66a5
+```
+
+It takes a minute or two to finish building. Until then, the history list shows a short notice instead of data.
+
 ## Git
 
 ```

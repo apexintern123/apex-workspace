@@ -1,7 +1,15 @@
 import { requirePage } from "@/lib/auth/guards";
+import { listSessions } from "@/modules/attendance/server/service";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { SessionList } from "@/modules/attendance/components/SessionList";
 
 export default async function HistoryPage() {
-  await requirePage("worker");
-  return <PageHeader title="History" description="Your attendance history appears here from Phase 3." />;
+  const user = await requirePage("worker");
+  const { rows, indexMissing } = await listSessions(user.uid, 60);
+  return (
+    <div className="mx-auto max-w-xl">
+      <PageHeader title="History" description="Your most recent attendance sessions." />
+      <SessionList rows={rows} indexMissing={indexMissing} />
+    </div>
+  );
 }

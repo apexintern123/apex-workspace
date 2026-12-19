@@ -35,3 +35,13 @@ export async function requireAdminApi(): Promise<Active> {
   }
   return state;
 }
+
+/** For API routes: throws unless the caller is an active employee (worker role). */
+export async function requireWorkerApi(): Promise<Active> {
+  const state = await getAccessState();
+  if (state.kind === "anonymous") throw new ApiError(401, "Please sign in.");
+  if (state.kind !== "active" || state.role !== "worker") {
+    throw new ApiError(403, "Only employees can clock in and out.");
+  }
+  return state;
+}

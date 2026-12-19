@@ -35,3 +35,34 @@ export function istDateKey(date: Date): string {
     day: "2-digit",
   }).format(date);
 }
+
+/** "09:05:32" for the live timer. */
+export function formatHms(totalSeconds: number): string {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return [h, m, s % 60].map((n) => String(n).padStart(2, "0")).join(":");
+}
+
+const istFormat = (options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(BRAND.locale, { timeZone: BRAND.timezone, ...options });
+
+/** "9:05 am" in Asia/Kolkata. */
+export function formatIstTime(date: Date): string {
+  return istFormat({ hour: "numeric", minute: "2-digit", hour12: true }).format(date);
+}
+
+/** "9:05:32 am" in Asia/Kolkata, for the live clock. */
+export function formatIstClock(date: Date): string {
+  return istFormat({ hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true }).format(date);
+}
+
+/** "Fri, 18 Dec" in Asia/Kolkata. */
+export function formatIstDay(date: Date): string {
+  return istFormat({ weekday: "short", day: "numeric", month: "short" }).format(date);
+}
+
+/** "Friday, 18 December 2026" in Asia/Kolkata. */
+export function formatIstLongDate(date: Date): string {
+  return istFormat({ weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(date);
+}
