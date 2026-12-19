@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
+import { getAccessState } from "@/lib/auth/session";
+import { homeFor } from "@/lib/auth/guards";
 
-// Phase 2 will route by role (admin to /admin, worker to /dashboard).
-export default function Home() {
-  redirect("/login");
+export default async function Home() {
+  redirect(homeFor(await getAccessState()));
 }

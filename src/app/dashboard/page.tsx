@@ -1,10 +1,11 @@
-import { PlaceholderPage } from "@/components/layout/PlaceholderPage";
+import { requirePage } from "@/lib/auth/guards";
+import { PageHeader } from "@/components/layout/PageHeader";
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  const user = await requirePage("worker");
   return (
-    <PlaceholderPage
-      title="Dashboard"
-      note="Clock in and out is built in Phase 3. This page will be restricted to signed-in workers."
-    />
+    <>
+      <PageHeader title={`Hello, ${user.name.split(" ")[0]}`} description="Clock in and out arrives in Phase 3." />
+    </>
   );
 }

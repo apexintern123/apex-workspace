@@ -1,0 +1,155 @@
+import "server-only";
+import { FieldValue } from "firebase-admin/firestore";
+import { adminAuth, adminDb } from "@/lib/firebase/admin";
+import { ApiError } from "@/lib/api/http";
+import { tsToIso } from "@/lib/firebase/serialize";
+import { istDateKey } from "@/lib/time";
+import type { ApproveInput } from "@/lib/validation/employees";
+import type { EmploymentStatus, Role } from "@/types";
+import type { EmployeeRow, PendingRow } from "../types";
+
+const str = (v: unknown) => (typeof v === "string" ? v : "");
+
+export async function listPending(): Promise<PendingRow[]> {
+  const snap = await adminDb().collection("pendingRequests").orderBy("requestedAt", "desc").get();
+  return snap.docs.map((d) => {
+    const x = d.data();
+    return {
+      uid: d.id,
+      name: str(x.name) || str(x.email),
+      email: str(x.email),
+      requestedAt: tsToIso(x.requestedAt),
+    };
+  });
+}
+
+export async function listEmployees(): Promise<EmployeeRow[]> {
+  const snap = await adminDb().collection("users").orderBy("createdAt", "desc").get();
+  return snap.docs.map((d) => {
+    const x = d.data();
+    return {
+      uid: d.id,
+      name: str(x.name),
+      email: str(x.email),
+      employeeId: str(x.employeeId),
+      role: (x.role === "admin" ? "admin" : "worker") as Role,
+      designation: str(x.designation),
+      department: str(x.department),
+      employmentStatus: (x.employmentStatus === "active" ? "active" : "inactive") as EmploymentStatus,
+      joiningDate: str(x.joiningDate),
+    };
+  });
+}
+
+export async function countOverview() {
+  const db = adminDb();
+  const [total, active, pending] = await Promise.all([
+    db.collection("users").count().get(),
+    db.collection("users").where("employmentStatus", "==", "active").count().get(),
+    db.collection("pendingRequests").count().get(),
+  ]);
+  return {
+    totalEmployees: total.data().count,
+    activeEmployees: active.data().count,
+    pendingRequests: pending.data().count,
+  };
+}
+
+export async function approveRequest(adminUid: string, uid: string, input: ApproveInput) {
+  const db = adminDb();
+  const pendingRef = db.collection("pendingRequests").doc(uid);
+  const userRef = db.collection("users").doc(uid);
+  const idRef = db.collection("employeeIds").doc(input.employeeId);
+
+  await db.runTransaction(async (tx) => {
+    const [pending, existing, idDoc] = await Promise.all([
+      tx.get(pendingRef),
+      tx.get(userRef),
+      tx.get(idRef),
+    ]);
+    if (!pending.exists) throw new ApiError(404, "This request no longer exists.");
+    if (existing.exists) throw new ApiError(409, "This person is already an employee.");
+    if (idDoc.exists) throw new ApiError(409, `Employee ID ${input.employeeId} is already in use.`);
+
+    const p = pending.data() ?? {};
+    tx.set(userRef, {
+      uid,
+      employeeId: input.employeeId,
+      name: str(p.name) || str(p.email),
+      email: str(p.email),
+      phone: input.phone,
+      role: input.role,
+      designation: input.designation,
+      department: input.department,
+      joiningDate: istDateKey(new Date()),
+      employmentStatus: "active",
+      hourlyRate: null,
+      monthlySalary: null,
+      createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    tx.set(idRef, { uid });
+    tx.delete(pendingRef);
+    tx.set(db.collection("auditLogs").doc(), {
+      action: "REQUEST_APPROVED",
+      targetUid: uid,
+      performedBy: adminUid,
+      detail: { role: input.role, employeeId: input.employeeId },
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  });
+
+  // Claims are for Firestore rules later; the server itself always reads the users document.
+  await adminAuth().setCustomUserClaims(uid, { role: input.role });
+}
+
+export async function rejectRequest(adminUid: string, uid: string) {
+  const db = adminDb();
+  const pendingRef = db.collection("pendingRequests").doc(uid);
+  await db.runTransaction(async (tx) => {
+    const pending = await tx.get(pendingRef);
+    if (!pending.exists) throw new ApiError(404, "This request no longer exists.");
+    tx.delete(pendingRef);
+    tx.set(db.collection("auditLogs").doc(), {
+      action: "REQUEST_REJECTED",
+      targetUid: uid,
+      performedBy: adminUid,
+      detail: { email: str(pending.data()?.email) },
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  });
+}
+
+export async function setEmployeeStatus(adminUid: string, uid: string, status: EmploymentStatus) {
+  if (uid === adminUid && status === "inactive") {
+    throw new ApiError(400, "You can't disable your own account.");
+  }
+  const db = adminDb();
+  const userRef = db.collection("users").doc(uid);
+
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(userRef);
+    if (!snap.exists) throw new ApiError(404, "Employee not found.");
+    const current = snap.data() ?? {};
+    if (current.employmentStatus === status) return;
+
+    if (status === "inactive" && current.role === "admin") {
+      const admins = await tx.get(
+        db.collection("users").where("role", "==", "admin").where("employmentStatus", "==", "active"),
+      );
+      if (admins.size <= 1) throw new ApiError(400, "At least one active admin must remain.");
+    }
+
+    tx.update(userRef, { employmentStatus: status, updatedAt: FieldValue.serverTimestamp() });
+    tx.set(db.collection("auditLogs").doc(), {
+      action: status === "inactive" ? "EMPLOYEE_DISABLED" : "EMPLOYEE_ENABLED",
+      targetUid: uid,
+      performedBy: adminUid,
+      detail: { employeeId: str(current.employeeId) },
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  });
+
+  // Cut off any signed-in sessions straight away. They see the disabled screen on next sign-in.
+  if (status === "inactive") await adminAuth().revokeRefreshTokens(uid);
+}

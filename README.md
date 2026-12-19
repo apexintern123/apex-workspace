@@ -22,6 +22,14 @@ Server values, from the service account JSON you downloaded (open it in Notepad)
 
 Never commit `.env.local`, never paste the key into chat, and keep the JSON file outside this folder.
 
+## First administrator (one time)
+
+1. Run `npm run dev` and open http://localhost:3000. Click **Continue with Google** with the account that should be the first admin. You will see "Waiting for approval". That is expected.
+2. Stop the server (Ctrl + C) and run: `npm run make-admin -- that-account@gmail.com`
+3. Start `npm run dev` again and sign in. You land on /admin.
+
+After that, everyone else is approved from **Admin > Employees > Pending requests**.
+
 ## Git
 
 ```
@@ -32,4 +40,4 @@ git commit -m "Phase 1: foundation"
 
 ## Phases
 
-1 Foundation (this), 2 Authentication, 3 Attendance, 4 Administration, 5 Reporting, 6 Security and deployment.
+1 Foundation, 2 Authentication (Google sign-in, approval queue, enable/disable), 3 Attendance, 4 Administration, 5 Reporting, 6 Security and deployment.
