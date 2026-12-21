@@ -94,3 +94,15 @@ describe("role change input", () => {
     for (const role of ["root", "", "ADMIN", undefined]) expect(roleSchema.safeParse({ role }).success).toBe(false);
   });
 });
+
+import { canAssignRole } from "@/types";
+
+describe("who can give which role at approval", () => {
+  it("admins give any role, HR only Employee, employees none", () => {
+    for (const r of ["worker", "hr", "admin"] as const) expect(canAssignRole("admin", r)).toBe(true);
+    expect(canAssignRole("hr", "worker")).toBe(true);
+    expect(canAssignRole("hr", "hr")).toBe(false);
+    expect(canAssignRole("hr", "admin")).toBe(false);
+    for (const r of ["worker", "hr", "admin"] as const) expect(canAssignRole("worker", r)).toBe(false);
+  });
+});

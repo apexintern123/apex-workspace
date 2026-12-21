@@ -8,12 +8,12 @@ import { btn, card, input } from "@/components/ui/styles";
 import { formatIst } from "@/lib/time";
 import type { EmployeeRow, PendingRow } from "../types";
 
-type Props = { pending: PendingRow[]; employees: EmployeeRow[]; currentUid: string; canManage?: boolean };
+type Props = { pending: PendingRow[]; employees: EmployeeRow[]; currentUid: string; canManage?: boolean; canApprove?: boolean };
 type Confirm = { uid: string; kind: "reject" | "disable" } | null;
 
-export function EmployeesManager({ pending, employees, currentUid, canManage = true }: Props) {
+export function EmployeesManager({ pending, employees, currentUid, canManage = true, canApprove = true }: Props) {
   const router = useRouter();
-  const [tab, setTab] = useState<"pending" | "employees">(canManage && pending.length > 0 ? "pending" : "employees");
+  const [tab, setTab] = useState<"pending" | "employees">(canApprove && pending.length > 0 ? "pending" : "employees");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [approving, setApproving] = useState<string | null>(null);
@@ -66,7 +66,7 @@ export function EmployeesManager({ pending, employees, currentUid, canManage = t
   return (
     <div>
       <div className="mb-4 flex gap-2" role="tablist">
-        {canManage && (
+        {canApprove && (
           <button role="tab" aria-selected={tab === "pending"} className={tabClass(tab === "pending")} onClick={() => setTab("pending")}>
             Pending ({pending.length})
           </button>
@@ -103,13 +103,15 @@ export function EmployeesManager({ pending, employees, currentUid, canManage = t
                       Cancel
                     </button>
                   </div>
-                  <button
-                    onClick={() => reject(p.uid, true)}
-                    disabled={busy === p.uid}
-                    className={`${btn.ghost} mt-2 w-full`}
-                  >
-                    Reject and block this email
-                  </button>
+                  {canManage && (
+                    <button
+                      onClick={() => reject(p.uid, true)}
+                      disabled={busy === p.uid}
+                      className={`${btn.ghost} mt-2 w-full`}
+                    >
+                      Reject and block this email
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="mt-3 grid grid-cols-2 gap-2">
@@ -147,8 +149,8 @@ export function EmployeesManager({ pending, employees, currentUid, canManage = t
                     Role
                     <select name="role" defaultValue="worker" className={`${input} mt-1`}>
                       <option value="worker">Employee</option>
-                      <option value="hr">HR</option>
-                      <option value="admin">Administrator</option>
+                      {canManage && <option value="hr">HR</option>}
+                      {canManage && <option value="admin">Administrator</option>}
                     </select>
                   </label>
                   <div className="text-sm text-slate-600">

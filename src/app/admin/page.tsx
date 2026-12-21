@@ -8,7 +8,7 @@ import { card } from "@/components/ui/styles";
 import { formatDuration, formatIst, formatIstClock } from "@/lib/time";
 
 export default async function AdminPage() {
-  const me = await requireStaffPage();
+  await requireStaffPage();
   const [o, counts] = await Promise.all([getOverview(), countOverview()]);
 
   const stats = [
@@ -23,7 +23,7 @@ export default async function AdminPage() {
       <AutoRefresh seconds={60} />
       <PageHeader title="Overview" description={`Updated ${formatIstClock(new Date(o.serverNow))}. Refreshes every minute.`} />
 
-      {me.role === "admin" && counts.pendingRequests > 0 && (
+      {counts.pendingRequests > 0 && (
         <Link href="/admin/employees" className="mb-4 flex min-h-11 items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
           <span>
             {counts.pendingRequests} {counts.pendingRequests === 1 ? "person is" : "people are"} waiting for approval
