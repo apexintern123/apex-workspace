@@ -48,13 +48,34 @@ The workbook has four sheets: Summary, Attendance grid (P/L/A/W per day, colour 
 
 Rules used for Present / Late / Absent are set in Admin > Settings (start time, grace minutes, weekly off days). Absences count only after an employee's joining date (editable on the employee page). Reports cover at most 92 days.
 
+## Deployment (Vercel)
+
+**How auto-deploy works.** The repo is connected to Vercel through its GitHub integration.
+- Every push to `main` builds and goes live on production automatically.
+- Every other branch and every pull request gets its own preview URL.
+- GitHub Actions (`.github/workflows/ci.yml`) runs type check, lint and build on every pull request and push to `main`. Merge only when it is green.
+
+**Region.** `vercel.json` pins functions to Mumbai (`bom1`), next to Firestore in asia-south1.
+
+**Environment variables** live in Vercel > Project > Settings > Environment Variables (Production, Preview and Development). The same nine names as `.env.example`. Paste `FIREBASE_ADMIN_PRIVATE_KEY` **without** the surrounding double quotes. After changing a variable, redeploy (Deployments > latest > Redeploy) for it to take effect.
+
+**Check a deploy:** open `https://<your-domain>/api/health`. It should say `{"ok":true,"missing":[]}`.
+
+**Google sign-in on a new domain:** add the domain in Firebase console > Authentication > Settings > Authorized domains, or sign-in fails with `auth/unauthorized-domain`. Preview URLs are not authorized, so test sign-in on production.
+
+**Roll back:** Vercel > Deployments > pick an older working deployment > ⋯ > **Promote to Production**. It goes live in seconds. Then fix the code and push again.
+
+**Security headers** are set in `next.config.mjs`.
+
 ## Git
 
 ```
-git init
 git add .
-git commit -m "Phase 1: foundation"
+git commit -m "message"
+git push
 ```
+
+Pushing to `main` deploys to production.
 
 ## Phases
 
