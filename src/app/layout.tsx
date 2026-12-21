@@ -5,6 +5,7 @@ import { BRAND } from "@/config/brand";
 export const metadata: Metadata = {
   title: BRAND.productName,
   description: `${BRAND.productName} by ${BRAND.parentBrand}`,
+  appleWebApp: { capable: true, title: "Apex", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
