@@ -9,7 +9,8 @@ import { AddSessionForm } from "@/modules/attendance/components/AddSessionForm";
 import { EmployeeEditForm } from "@/modules/employees/components/EmployeeEditForm";
 import { card } from "@/components/ui/styles";
 
-export default async function EmployeePage({ params }: { params: { uid: string } }) {
+export default async function EmployeePage(props: { params: Promise<{ uid: string }> }) {
+  const params = await props.params;
   await requirePage("admin");
   const employee = await getEmployee(params.uid);
   if (!employee) notFound();

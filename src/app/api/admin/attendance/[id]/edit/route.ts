@@ -4,7 +4,8 @@ import { requireAdminApi } from "@/lib/auth/guards";
 import { editSessionSchema } from "@/lib/validation/attendance";
 import { editSession } from "@/modules/attendance/server/admin";
 
-export function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   return handle(async () => {
     const admin = await requireAdminApi();
     const input = editSessionSchema.parse(await req.json());

@@ -4,7 +4,8 @@ import { requireAdminApi } from "@/lib/auth/guards";
 import { statusSchema } from "@/lib/validation/employees";
 import { setEmployeeStatus } from "@/modules/employees/server/service";
 
-export function POST(req: Request, { params }: { params: { uid: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ uid: string }> }) {
+  const params = await props.params;
   return handle(async () => {
     const admin = await requireAdminApi();
     const { status } = statusSchema.parse(await req.json());
