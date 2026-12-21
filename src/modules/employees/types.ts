@@ -13,14 +13,11 @@ export type EmployeeRow = {
   email: string;
   employeeId: string;
   role: Role;
-  designation: string;
-  department: string;
   employmentStatus: EmploymentStatus;
   joiningDate: string;
 };
 
 export type EmployeeDetail = EmployeeRow & {
-  phone: string;
   hourlyRate: number | null;
   monthlySalary: number | null;
 };

@@ -44,23 +44,23 @@ export async function reportToWorkbook(report: Report): Promise<Buffer> {
   [2, 3, 4, 5].forEach((r) => (sum.getCell(`A${r}`).font = { color: { argb: "FF475569" } }));
 
   const head = sum.getRow(7);
-  head.values = ["Employee ID", "Name", "Department", "Working days", "Present", "Late", "Absent", "Total hours", "Avg hours / present day", "Sessions"];
+  head.values = ["Employee ID", "Name", "Working days", "Present", "Late", "Absent", "Total hours", "Avg hours / present day", "Sessions"];
   styleHeader(head);
   report.employees.forEach((e, i) => {
     sum.getRow(8 + i).values = [
-      e.worker.employeeId, e.worker.name, e.worker.department, e.expectedDays, e.present, e.late, e.absent,
+      e.worker.employeeId, e.worker.name, e.expectedDays, e.present, e.late, e.absent,
       hours(e.totalSeconds), hours(e.avgSecondsPerPresentDay), e.sessions,
     ];
   });
   const totalRow = sum.getRow(8 + report.employees.length);
   totalRow.values = [
-    "", "Total", "", "", report.totals.present, report.totals.late, report.totals.absent,
+    "", "Total", "", report.totals.present, report.totals.late, report.totals.absent,
     hours(report.totals.seconds), hours(report.totals.avgSecondsPerPresentDay), report.totals.sessions,
   ];
   totalRow.font = { bold: true };
   totalRow.border = { top: { style: "thin" } };
-  [8, 9].forEach((c) => (sum.getColumn(c).numFmt = "0.00"));
-  sum.columns.forEach((c, i) => (c.width = [14, 24, 18, 14, 10, 8, 8, 12, 20, 10][i]));
+  [7, 8].forEach((c) => (sum.getColumn(c).numFmt = "0.00"));
+  sum.columns.forEach((c, i) => (c.width = [14, 24, 14, 10, 8, 8, 12, 20, 10][i]));
 
   // ---- Attendance grid ----
   const grid = wb.addWorksheet("Attendance grid", { views: [{ state: "frozen", xSplit: 2, ySplit: 3 }] });
@@ -88,7 +88,7 @@ export async function reportToWorkbook(report: Report): Promise<Buffer> {
   // ---- Daily report ----
   const daily = wb.addWorksheet("Daily report", { views: [{ state: "frozen", ySplit: 1 }] });
   const dh = daily.getRow(1);
-  dh.values = ["Date", "Day", "Employee ID", "Name", "Department", "Status", "First in", "Last out", "Sessions", "Hours", "Worked", "Late by (min)", "Note"];
+  dh.values = ["Date", "Day", "Employee ID", "Name", "Status", "First in", "Last out", "Sessions", "Hours", "Worked", "Late by (min)", "Note"];
   styleHeader(dh);
   let n = 2;
   for (const e of report.employees) {
@@ -96,17 +96,17 @@ export async function reportToWorkbook(report: Report): Promise<Buffer> {
       if (d.status === "NA") continue;
       const row = daily.getRow(n++);
       row.values = [
-        d.date, weekday(d.date), e.worker.employeeId, e.worker.name, e.worker.department, STATUS_LABEL[d.status],
+        d.date, weekday(d.date), e.worker.employeeId, e.worker.name, STATUS_LABEL[d.status],
         d.firstIn ? formatIstTime(d.firstIn) : "", d.lastOut ? formatIstTime(d.lastOut) : "", d.sessions || "",
         d.seconds ? hours(d.seconds) : "", d.seconds ? formatDuration(d.seconds) : "", d.lateByMinutes || "", d.note,
       ];
       const fill = FILL[d.status];
-      if (fill) row.getCell(6).fill = solid(fill);
+      if (fill) row.getCell(5).fill = solid(fill);
     }
   }
-  daily.getColumn(10).numFmt = "0.00";
-  daily.columns.forEach((c, i) => (c.width = [12, 7, 13, 24, 16, 12, 10, 10, 9, 8, 10, 12, 32][i]));
-  daily.autoFilter = { from: "A1", to: "M1" };
+  daily.getColumn(9).numFmt = "0.00";
+  daily.columns.forEach((c, i) => (c.width = [12, 7, 13, 24, 12, 10, 10, 9, 8, 10, 12, 32][i]));
+  daily.autoFilter = { from: "A1", to: "L1" };
 
   // ---- Sessions ----
   const ses = wb.addWorksheet("Sessions", { views: [{ state: "frozen", ySplit: 1 }] });

@@ -18,7 +18,7 @@ const cell = (v: string | number) => {
 /** One row per employee per day. A BOM at the start makes Excel read it as UTF-8. */
 export function reportToCsv(report: Report): string {
   const rows: (string | number)[][] = [
-    ["Date", "Employee ID", "Name", "Department", "Status", "First in", "Last out", "Sessions", "Hours", "Worked", "Late by (min)", "Note"],
+    ["Date", "Employee ID", "Name", "Status", "First in", "Last out", "Sessions", "Hours", "Worked", "Late by (min)", "Note"],
   ];
   for (const e of report.employees) {
     for (const d of e.days) {
@@ -27,7 +27,6 @@ export function reportToCsv(report: Report): string {
         d.date,
         e.worker.employeeId,
         e.worker.name,
-        e.worker.department,
         STATUS_LABEL[d.status],
         d.firstIn ? formatIstTime(d.firstIn) : "",
         d.lastOut ? formatIstTime(d.lastOut) : "",

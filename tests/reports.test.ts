@@ -11,7 +11,6 @@ const worker = (over: Partial<WorkerInput> = {}): WorkerInput => ({
   uid: "u1",
   name: "Asha",
   employeeId: "EMP-001",
-  department: "Ops",
   joiningDate: "2026-12-01",
   active: true,
   ...over,

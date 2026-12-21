@@ -14,7 +14,6 @@ export type WorkerInput = {
   uid: string;
   name: string;
   employeeId: string;
-  department: string;
   joiningDate: string;
   active: boolean;
 };

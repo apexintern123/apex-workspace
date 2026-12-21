@@ -7,9 +7,6 @@ export default async function ProfilePage() {
     ["Name", user.name],
     ["Email", user.email],
     ["Employee ID", user.profile.employeeId],
-    ["Designation", user.profile.designation],
-    ["Department", user.profile.department],
-    ["Phone", user.profile.phone || "Not set"],
     ["Joined", user.profile.joiningDate],
   ];
   return (

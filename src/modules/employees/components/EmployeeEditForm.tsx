@@ -25,9 +25,6 @@ export function EmployeeEditForm({ employee }: { employee: EmployeeDetail }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: form.get("name"),
-          phone: form.get("phone") ?? "",
-          designation: form.get("designation"),
-          department: form.get("department"),
           joiningDate: form.get("joiningDate"),
           hourlyRate: num(form.get("hourlyRate")),
           monthlySalary: num(form.get("monthlySalary")),
@@ -59,20 +56,8 @@ export function EmployeeEditForm({ employee }: { employee: EmployeeDetail }) {
         <input name="name" required defaultValue={employee.name} className={`${input} mt-1`} />
       </label>
       <label className="text-sm text-slate-600">
-        Designation
-        <input name="designation" required defaultValue={employee.designation} className={`${input} mt-1`} />
-      </label>
-      <label className="text-sm text-slate-600">
-        Department
-        <input name="department" required defaultValue={employee.department} className={`${input} mt-1`} />
-      </label>
-      <label className="text-sm text-slate-600">
         Joining date (absences count from this day)
         <input name="joiningDate" type="date" required defaultValue={employee.joiningDate} className={`${input} mt-1`} />
-      </label>
-      <label className="text-sm text-slate-600">
-        Phone
-        <input name="phone" inputMode="tel" defaultValue={employee.phone} className={`${input} mt-1`} />
       </label>
       <label className="text-sm text-slate-600">
         Hourly rate (for future payroll)

@@ -54,9 +54,6 @@ export function EmployeesManager({ pending, employees, currentUid }: Props) {
   async function approve(uid: string, form: FormData) {
     const ok = await call(uid, `/api/admin/requests/${uid}/approve`, {
       role: form.get("role"),
-      designation: form.get("designation"),
-      department: form.get("department"),
-      phone: form.get("phone") ?? "",
     });
     if (ok) setApproving(null);
   }
@@ -157,18 +154,6 @@ export function EmployeesManager({ pending, employees, currentUid }: Props) {
                       Assigned automatically
                     </p>
                   </div>
-                  <label className="text-sm text-slate-600">
-                    Designation
-                    <input name="designation" required className={`${input} mt-1`} />
-                  </label>
-                  <label className="text-sm text-slate-600">
-                    Department
-                    <input name="department" required className={`${input} mt-1`} />
-                  </label>
-                  <label className="text-sm text-slate-600 sm:col-span-2">
-                    Phone (optional)
-                    <input name="phone" inputMode="tel" className={`${input} mt-1`} />
-                  </label>
                   <div className="grid grid-cols-2 gap-2 sm:col-span-2">
                     <button type="submit" disabled={busy === p.uid} className={btn.primary}>
                       {busy === p.uid && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
@@ -203,7 +188,7 @@ export function EmployeesManager({ pending, employees, currentUid }: Props) {
                   </p>
                   <p className="truncate text-sm text-slate-500">{e.email}</p>
                   <p className="text-xs text-slate-400">
-                    {e.employeeId} · {e.designation} · {e.department}
+                    {e.employeeId}
                   </p>
                 </Link>
 

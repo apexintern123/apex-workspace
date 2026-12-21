@@ -31,7 +31,6 @@ export async function loadReport({ from, to, uid }: Params): Promise<Result> {
           uid: d.id,
           name: String(x.name ?? ""),
           employeeId: String(x.employeeId ?? ""),
-          department: String(x.department ?? ""),
           joiningDate: String(x.joiningDate ?? "0000-00-00"),
           active: x.employmentStatus === "active",
         };

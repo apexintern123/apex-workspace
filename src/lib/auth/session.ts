@@ -9,9 +9,6 @@ export const SESSION_MAX_AGE_MS = 5 * 24 * 60 * 60 * 1000;
 
 export type Profile = {
   employeeId: string;
-  designation: string;
-  department: string;
-  phone: string;
   joiningDate: string;
 };
 
@@ -58,9 +55,6 @@ export const getAccessState = cache(async (): Promise<AccessState> => {
     role: d.role === "admin" ? "admin" : "worker",
     profile: {
       employeeId: String(d.employeeId ?? ""),
-      designation: String(d.designation ?? ""),
-      department: String(d.department ?? ""),
-      phone: String(d.phone ?? ""),
       joiningDate: String(d.joiningDate ?? ""),
     },
   };
