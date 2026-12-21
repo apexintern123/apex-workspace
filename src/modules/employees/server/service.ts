@@ -6,7 +6,7 @@ import { tsToIso } from "@/lib/firebase/serialize";
 import { istDateKey } from "@/lib/time";
 import { formatEmployeeId } from "@/lib/employee-id";
 import type { ApproveInput, UpdateEmployeeInput } from "@/lib/validation/employees";
-import { parseRole, type EmploymentStatus } from "@/types";
+import { parseRole, type EmploymentStatus, type Role } from "@/types";
 import type { EmployeeDetail, EmployeeRow, PendingRow } from "../types";
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -134,6 +134,45 @@ export async function rejectRequest(adminUid: string, uid: string, block = false
       createdAt: FieldValue.serverTimestamp(),
     });
   });
+}
+
+/** Administrators only (enforced by the route). Takes effect on the person's next request. */
+export async function setEmployeeRole(adminUid: string, uid: string, role: Role) {
+  if (uid === adminUid) throw new ApiError(400, "You can't change your own role.");
+  const db = adminDb();
+  const userRef = db.collection("users").doc(uid);
+  const activeRef = db.collection("activeSessions").doc(uid);
+
+  await db.runTransaction(async (tx) => {
+    const [snap, active] = await Promise.all([tx.get(userRef), tx.get(activeRef)]);
+    if (!snap.exists) throw new ApiError(404, "Employee not found.");
+    const current = snap.data() ?? {};
+    const from = parseRole(current.role);
+    if (from === role) return;
+
+    // Administrators do not clock in, so an open session must be closed first.
+    if (role === "admin" && active.exists) {
+      throw new ApiError(409, "This person is clocked in. Clock them out first, then change the role.");
+    }
+    if (from === "admin") {
+      const admins = await tx.get(
+        db.collection("users").where("role", "==", "admin").where("employmentStatus", "==", "active"),
+      );
+      const others = admins.docs.filter((d) => d.id !== uid).length;
+      if (others < 1) throw new ApiError(400, "At least one active admin must remain.");
+    }
+
+    tx.update(userRef, { role, updatedAt: FieldValue.serverTimestamp() });
+    tx.set(db.collection("auditLogs").doc(), {
+      action: "ROLE_CHANGED",
+      targetUid: uid,
+      performedBy: adminUid,
+      detail: { employeeId: str(current.employeeId), from, to: role },
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  });
+
+  await adminAuth().setCustomUserClaims(uid, { role });
 }
 
 export async function setEmployeeStatus(adminUid: string, uid: string, status: EmploymentStatus) {

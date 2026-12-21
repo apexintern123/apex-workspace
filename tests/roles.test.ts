@@ -85,3 +85,12 @@ describe("roles", () => {
     }
   });
 });
+
+import { roleSchema } from "@/lib/validation/employees";
+
+describe("role change input", () => {
+  it("accepts only the three roles", () => {
+    for (const role of ["admin", "hr", "worker"]) expect(roleSchema.safeParse({ role }).success).toBe(true);
+    for (const role of ["root", "", "ADMIN", undefined]) expect(roleSchema.safeParse({ role }).success).toBe(false);
+  });
+});

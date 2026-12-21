@@ -5,6 +5,10 @@ export const approveSchema = z.object({
 });
 export type ApproveInput = z.infer<typeof approveSchema>;
 
+export const roleSchema = z.object({
+  role: z.enum(["worker", "hr", "admin"], { message: "Choose a role" }),
+});
+
 export const statusSchema = z.object({
   status: z.enum(["active", "inactive"], { message: "Invalid status" }),
 });
