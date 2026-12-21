@@ -72,7 +72,7 @@ export function EmployeesManager({ pending, employees, currentUid, canManage = t
           </button>
         )}
         <button role="tab" aria-selected={tab === "employees"} className={tabClass(tab === "employees")} onClick={() => setTab("employees")}>
-          Employees ({employees.length})
+          People ({employees.length})
         </button>
       </div>
 

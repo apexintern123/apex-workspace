@@ -12,7 +12,7 @@ export default async function AdminPage() {
   const [o, counts] = await Promise.all([getOverview(), countOverview()]);
 
   const stats = [
-    { label: "Employees", value: String(o.totalEmployees) },
+    { label: "Employees & HR", value: String(o.totalEmployees) },
     { label: "Working now", value: String(o.working) },
     { label: "Completed today", value: String(o.completed) },
     { label: "Not clocked in", value: String(o.notClockedIn) },
