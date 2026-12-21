@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 :root {
-  --surface: #f6f7f9;
-  --ink: #0f1a2e;
+  --surface: #f4f7fb;
+  --ink: #0b2147;
 }
 
 html,
@@ -19,6 +19,6 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid #0f1a2e;
+  outline: 2px solid #2f7de1;
   outline-offset: 2px;
 }

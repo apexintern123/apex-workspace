@@ -84,7 +84,7 @@ export function ClockPanel({ name, activeSince, completedSeconds, serverNow }: P
         onClick={act}
         disabled={loading}
         className={`mt-6 flex w-full items-center justify-center gap-2 rounded-xl px-6 py-4 text-base font-semibold text-white transition-colors disabled:opacity-60 ${
-          working ? "bg-red-700 hover:bg-red-800" : "bg-navy-900 hover:bg-navy-700"
+          working ? "bg-red-700 hover:bg-red-800" : "bg-brand-600 hover:bg-brand-700"
         }`}
       >
         {loading ? (

@@ -48,7 +48,7 @@ export default async function AdminAttendancePage(props: { searchParams: Promise
               key={p.label}
               href={href(p.from, p.to)}
               className={`flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-medium ${
-                active ? "border-navy-900 bg-navy-900 text-white" : "border-slate-300 bg-white text-slate-700"
+                active ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 bg-white text-slate-700"
               }`}
             >
               {p.label}

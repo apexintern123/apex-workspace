@@ -29,10 +29,10 @@ export function NavLinks({ items, variant }: { items: NavItem[]; variant: "side"
         const classes =
           variant === "side"
             ? `flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                active ? "bg-navy-900 text-white" : "text-slate-600 hover:bg-slate-100 hover:text-navy-900"
+                active ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:bg-slate-100 hover:text-navy-900"
               }`
             : `flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] font-medium ${
-                active ? "text-navy-900" : "text-slate-500"
+                active ? "text-brand-600" : "text-slate-500"
               }`;
         return (
           <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={classes}>

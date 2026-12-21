@@ -1,4 +1,6 @@
+import Image from "next/image";
 import { BRAND } from "@/config/brand";
+import { Logo } from "@/components/brand/Logo";
 import { NavLinks, type NavItem } from "./NavLinks";
 import { SignOutButton } from "./SignOutButton";
 
@@ -15,7 +17,8 @@ export function AppShell({ items, user, roleLabel, children }: Props) {
     <div className="min-h-screen lg:grid lg:grid-cols-[15rem_1fr]">
       <aside className="hidden flex-col justify-between border-r border-slate-200 bg-white p-4 lg:flex">
         <div>
-          <div className="px-3 pb-6 pt-2">
+          <Logo className="mb-3" />
+          <div className="px-3 pb-5 pt-1">
             <p className="text-base font-semibold text-navy-900">{BRAND.productName}</p>
             <p className="text-xs text-slate-500">{roleLabel}</p>
           </div>
@@ -33,9 +36,12 @@ export function AppShell({ items, user, roleLabel, children }: Props) {
       <div className="flex min-w-0 flex-col">
         <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur lg:hidden">
           <div className="flex min-h-14 items-center justify-between px-4">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-navy-900">{BRAND.productName}</p>
-              <p className="truncate text-xs text-slate-500">{user.name}</p>
+            <div className="flex min-w-0 items-center gap-3">
+              <Image src="/icon.png" alt="" width={32} height={32} className="h-8 w-8 shrink-0 rounded-lg" />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-navy-900">{BRAND.productName}</p>
+                <p className="truncate text-xs text-slate-500">{user.name}</p>
+              </div>
             </div>
             <SignOutButton />
           </div>

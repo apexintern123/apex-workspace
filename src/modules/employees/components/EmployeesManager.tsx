@@ -64,7 +64,7 @@ export function EmployeesManager({ pending, employees, currentUid }: Props) {
 
   const tabClass = (active: boolean) =>
     `flex min-h-11 flex-1 items-center justify-center rounded-lg px-3 text-sm font-medium sm:flex-none ${
-      active ? "bg-navy-900 text-white" : "bg-white text-slate-600 border border-slate-200"
+      active ? "bg-brand-600 text-white" : "bg-white text-slate-600 border border-slate-200"
     }`;
 
   return (
