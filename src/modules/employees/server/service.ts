@@ -58,7 +58,8 @@ export async function approveRequest(adminUid: string, uid: string, input: Appro
   const db = adminDb();
   const pendingRef = db.collection("pendingRequests").doc(uid);
   const userRef = db.collection("users").doc(uid);
-  const counterRef = db.collection("counters").doc("employeeId");
+  // Separate counters: administrators count up from ADMIN-001, everyone else from EMP-001.
+  const counterRef = db.collection("counters").doc(input.role === "admin" ? "adminId" : "employeeId");
 
   const employeeId = await db.runTransaction(async (tx) => {
     const [pending, existing, counter] = await Promise.all([
@@ -71,13 +72,13 @@ export async function approveRequest(adminUid: string, uid: string, input: Appro
 
     // Next number in approval order. Skip any ID that is somehow already taken.
     let n = Number(counter.data()?.next) || 1;
-    let idRef = db.collection("employeeIds").doc(formatEmployeeId(n));
+    let idRef = db.collection("employeeIds").doc(formatEmployeeId(n, input.role));
     for (let tries = 0; tries < 50 && (await tx.get(idRef)).exists; tries++) {
       n += 1;
-      idRef = db.collection("employeeIds").doc(formatEmployeeId(n));
+      idRef = db.collection("employeeIds").doc(formatEmployeeId(n, input.role));
     }
     if ((await tx.get(idRef)).exists) throw new ApiError(409, "Could not assign an employee ID. Try again.");
-    const employeeId = formatEmployeeId(n);
+    const employeeId = formatEmployeeId(n, input.role);
 
     const p = pending.data() ?? {};
     tx.set(userRef, {

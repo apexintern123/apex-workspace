@@ -1,6 +1,11 @@
-/** Employee IDs are handed out in approval order: EMP-001, EMP-002, ... EMP-999, EMP-1000. */
-export const EMPLOYEE_ID_PREFIX = "EMP-";
+import type { Role } from "@/types";
 
-export function formatEmployeeId(n: number): string {
-  return `${EMPLOYEE_ID_PREFIX}${String(n).padStart(3, "0")}`;
+/** IDs are handed out in approval order, in two sequences: EMP-001... for employees and HR, ADMIN-001... for administrators. */
+export const EMPLOYEE_ID_PREFIX = "EMP-";
+export const ADMIN_ID_PREFIX = "ADMIN-";
+
+export const idPrefixFor = (role: Role) => (role === "admin" ? ADMIN_ID_PREFIX : EMPLOYEE_ID_PREFIX);
+
+export function formatEmployeeId(n: number, role: Role = "worker"): string {
+  return `${idPrefixFor(role)}${String(n).padStart(3, "0")}`;
 }
