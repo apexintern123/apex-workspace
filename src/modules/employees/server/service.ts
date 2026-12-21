@@ -103,18 +103,26 @@ export async function approveRequest(adminUid: string, uid: string, input: Appro
   await adminAuth().setCustomUserClaims(uid, { role: input.role });
 }
 
-export async function rejectRequest(adminUid: string, uid: string) {
+export async function rejectRequest(adminUid: string, uid: string, block = false) {
   const db = adminDb();
   const pendingRef = db.collection("pendingRequests").doc(uid);
   await db.runTransaction(async (tx) => {
     const pending = await tx.get(pendingRef);
     if (!pending.exists) throw new ApiError(404, "This request no longer exists.");
+    const email = str(pending.data()?.email).toLowerCase();
     tx.delete(pendingRef);
+    if (block && email) {
+      tx.set(db.collection("blockedEmails").doc(email), {
+        email,
+        blockedBy: adminUid,
+        blockedAt: FieldValue.serverTimestamp(),
+      });
+    }
     tx.set(db.collection("auditLogs").doc(), {
-      action: "REQUEST_REJECTED",
+      action: block ? "REQUEST_REJECTED_AND_BLOCKED" : "REQUEST_REJECTED",
       targetUid: uid,
       performedBy: adminUid,
-      detail: { email: str(pending.data()?.email) },
+      detail: { email },
       createdAt: FieldValue.serverTimestamp(),
     });
   });

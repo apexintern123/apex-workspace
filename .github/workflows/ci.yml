@@ -25,6 +25,7 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npm run lint
+      - run: npm test
       # Builds without any secrets. The Admin SDK starts lazily, so no env is needed at build time.
       - run: npm run build
         env:

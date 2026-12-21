@@ -43,8 +43,8 @@ export function EmployeesManager({ pending, employees, currentUid }: Props) {
     }
   }
 
-  async function reject(uid: string) {
-    if (await call(uid, `/api/admin/requests/${uid}/reject`)) setConfirm(null);
+  async function reject(uid: string, block = false) {
+    if (await call(uid, `/api/admin/requests/${uid}/reject`, { block })) setConfirm(null);
   }
 
   async function setStatus(uid: string, status: "active" | "inactive") {
@@ -105,6 +105,13 @@ export function EmployeesManager({ pending, employees, currentUid }: Props) {
                       Cancel
                     </button>
                   </div>
+                  <button
+                    onClick={() => reject(p.uid, true)}
+                    disabled={busy === p.uid}
+                    className={`${btn.ghost} mt-2 w-full`}
+                  >
+                    Reject and block this email
+                  </button>
                 </div>
               ) : (
                 <div className="mt-3 grid grid-cols-2 gap-2">

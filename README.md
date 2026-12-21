@@ -65,7 +65,15 @@ Rules used for Present / Late / Absent are set in Admin > Settings (start time, 
 
 **Roll back:** Vercel > Deployments > pick an older working deployment > ⋯ > **Promote to Production**. It goes live in seconds. Then fix the code and push again.
 
-**Security headers** are set in `next.config.mjs`.
+**Security**
+- Headers are set in `next.config.mjs`.
+- `src/middleware.ts` refuses any data-changing `/api` request whose `Origin` is another website (CSRF guard).
+- `/api/auth/session` is rate limited per IP (best effort, in memory) and capped at 300 pending requests.
+- **Reject and block this email** (Admin > Employees > Pending) adds the address to the `blockedEmails` collection. To unblock someone, delete their document in the Firebase console (Firestore > `blockedEmails`).
+
+## Tests
+
+`npm test` runs Vitest on the IST time helpers and the attendance report rules (`tests/`). CI runs them on every pull request.
 
 ## Git
 
