@@ -41,6 +41,13 @@ npx firebase-tools deploy --only firestore:indexes --project apex-workspace-c66a
 
 It deploys two indexes (history, and attendance filtered by employee). Re-run this command whenever `firestore.indexes.json` changes. Each takes a minute or two to build; until then the affected lists show a short notice instead of data.
 
+## Reports and Excel export
+
+Admin > Reports shows totals and employee-wise hours for any date range, with **Download Excel** and **Download CSV**.
+The workbook has four sheets: Summary, Attendance grid (P/L/A/W per day, colour coded), Daily report (one row per employee per day), and Sessions.
+
+Rules used for Present / Late / Absent are set in Admin > Settings (start time, grace minutes, weekly off days). Absences count only after an employee's joining date (editable on the employee page). Reports cover at most 92 days.
+
 ## Git
 
 ```

@@ -28,6 +28,7 @@ export function EmployeeEditForm({ employee }: { employee: EmployeeDetail }) {
           phone: form.get("phone") ?? "",
           designation: form.get("designation"),
           department: form.get("department"),
+          joiningDate: form.get("joiningDate"),
           hourlyRate: num(form.get("hourlyRate")),
           monthlySalary: num(form.get("monthlySalary")),
         }),
@@ -65,7 +66,11 @@ export function EmployeeEditForm({ employee }: { employee: EmployeeDetail }) {
         Department
         <input name="department" required defaultValue={employee.department} className={`${input} mt-1`} />
       </label>
-      <label className="text-sm text-slate-600 sm:col-span-2">
+      <label className="text-sm text-slate-600">
+        Joining date (absences count from this day)
+        <input name="joiningDate" type="date" required defaultValue={employee.joiningDate} className={`${input} mt-1`} />
+      </label>
+      <label className="text-sm text-slate-600">
         Phone
         <input name="phone" inputMode="tel" defaultValue={employee.phone} className={`${input} mt-1`} />
       </label>

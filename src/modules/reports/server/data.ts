@@ -1,0 +1,61 @@
+import "server-only";
+import type { Timestamp } from "firebase-admin/firestore";
+import { adminDb } from "@/lib/firebase/admin";
+import { getSettings } from "@/modules/settings/server/service";
+import { buildReport } from "../compute";
+import type { Report, SessionInput, WorkerInput } from "../types";
+
+export const MAX_RANGE_DAYS = 92;
+const MAX_SESSIONS = 10_000;
+
+type Params = { from: string; to: string; uid?: string };
+type Result = { report: Report | null; truncated: boolean; indexMissing: boolean };
+
+export async function loadReport({ from, to, uid }: Params): Promise<Result> {
+  const db = adminDb();
+  try {
+    let q = db.collection("attendance").where("dateKey", ">=", from).where("dateKey", "<=", to);
+    if (uid) q = q.where("uid", "==", uid);
+
+    const [settings, usersSnap, sessionSnap] = await Promise.all([
+      getSettings(),
+      db.collection("users").where("role", "==", "worker").get(),
+      q.limit(MAX_SESSIONS + 1).get(),
+    ]);
+
+    const workers: WorkerInput[] = usersSnap.docs
+      .filter((d) => !uid || d.id === uid)
+      .map((d) => {
+        const x = d.data();
+        return {
+          uid: d.id,
+          name: String(x.name ?? ""),
+          employeeId: String(x.employeeId ?? ""),
+          department: String(x.department ?? ""),
+          joiningDate: String(x.joiningDate ?? "0000-00-00"),
+          active: x.employmentStatus === "active",
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    const sessions: SessionInput[] = sessionSnap.docs.slice(0, MAX_SESSIONS).map((d) => {
+      const x = d.data();
+      return {
+        uid: String(x.uid),
+        clockIn: (x.clockInAt as Timestamp).toDate(),
+        clockOut: x.clockOutAt ? (x.clockOutAt as Timestamp).toDate() : null,
+        durationSeconds: typeof x.durationSeconds === "number" ? x.durationSeconds : null,
+        edited: x.edited === true || x.addedByAdmin === true,
+      };
+    });
+
+    const report = buildReport({ from, to, workers, sessions, settings, now: new Date() });
+    return { report, truncated: sessionSnap.size > MAX_SESSIONS, indexMissing: false };
+  } catch (e) {
+    const err = e as { code?: number; message?: string };
+    if (err.code === 9 || err.message?.includes("FAILED_PRECONDITION")) {
+      return { report: null, truncated: false, indexMissing: true };
+    }
+    throw e;
+  }
+}

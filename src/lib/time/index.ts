@@ -110,3 +110,20 @@ export function dateToIstLocal(date: Date): string {
   const hour = get("hour") === "24" ? "00" : get("hour");
   return `${get("year")}-${get("month")}-${get("day")}T${hour}:${get("minute")}`;
 }
+
+/** Minutes since midnight in IST (0 to 1439). Used for "late" checks. */
+export function istMinutesOfDay(date: Date): number {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: BRAND.timezone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(date);
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+  return (get("hour") % 24) * 60 + get("minute");
+}
+
+/** Whole days from one date key to another, inclusive of both ends. */
+export function daysInRange(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
+}

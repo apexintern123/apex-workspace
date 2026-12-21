@@ -22,6 +22,7 @@ export const updateEmployeeSchema = z.object({
   phone: z.string().trim().max(20, "Phone number is too long"),
   designation: z.string().trim().min(1, "Designation is required").max(80),
   department: z.string().trim().min(1, "Department is required").max(80),
+  joiningDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid joining date"),
   hourlyRate: z.number().min(0, "Hourly rate can't be negative").max(1_000_000).nullable(),
   monthlySalary: z.number().min(0, "Monthly salary can't be negative").max(100_000_000).nullable(),
 });
