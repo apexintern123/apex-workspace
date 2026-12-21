@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const approveSchema = z.object({
-  role: z.enum(["worker", "admin"], { message: "Choose a role" }),
+  role: z.enum(["worker", "hr", "admin"], { message: "Choose a role" }),
 });
 export type ApproveInput = z.infer<typeof approveSchema>;
 

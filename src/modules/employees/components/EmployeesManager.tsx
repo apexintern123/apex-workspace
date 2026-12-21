@@ -8,12 +8,12 @@ import { btn, card, input } from "@/components/ui/styles";
 import { formatIst } from "@/lib/time";
 import type { EmployeeRow, PendingRow } from "../types";
 
-type Props = { pending: PendingRow[]; employees: EmployeeRow[]; currentUid: string };
+type Props = { pending: PendingRow[]; employees: EmployeeRow[]; currentUid: string; canManage?: boolean };
 type Confirm = { uid: string; kind: "reject" | "disable" } | null;
 
-export function EmployeesManager({ pending, employees, currentUid }: Props) {
+export function EmployeesManager({ pending, employees, currentUid, canManage = true }: Props) {
   const router = useRouter();
-  const [tab, setTab] = useState<"pending" | "employees">(pending.length > 0 ? "pending" : "employees");
+  const [tab, setTab] = useState<"pending" | "employees">(canManage && pending.length > 0 ? "pending" : "employees");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [approving, setApproving] = useState<string | null>(null);
@@ -66,9 +66,11 @@ export function EmployeesManager({ pending, employees, currentUid }: Props) {
   return (
     <div>
       <div className="mb-4 flex gap-2" role="tablist">
-        <button role="tab" aria-selected={tab === "pending"} className={tabClass(tab === "pending")} onClick={() => setTab("pending")}>
-          Pending ({pending.length})
-        </button>
+        {canManage && (
+          <button role="tab" aria-selected={tab === "pending"} className={tabClass(tab === "pending")} onClick={() => setTab("pending")}>
+            Pending ({pending.length})
+          </button>
+        )}
         <button role="tab" aria-selected={tab === "employees"} className={tabClass(tab === "employees")} onClick={() => setTab("employees")}>
           Employees ({employees.length})
         </button>
@@ -145,6 +147,7 @@ export function EmployeesManager({ pending, employees, currentUid }: Props) {
                     Role
                     <select name="role" defaultValue="worker" className={`${input} mt-1`}>
                       <option value="worker">Employee</option>
+                      <option value="hr">HR</option>
                       <option value="admin">Administrator</option>
                     </select>
                   </label>
@@ -172,7 +175,11 @@ export function EmployeesManager({ pending, employees, currentUid }: Props) {
 
       {tab === "employees" && (
         <ul className={`${card} divide-y divide-slate-200`}>
-          {employees.length === 0 && <li className="px-4 py-8 text-center text-sm text-slate-500">No employees yet. Approve a pending request to add one.</li>}
+          {employees.length === 0 && (
+            <li className="px-4 py-8 text-center text-sm text-slate-500">
+              {canManage ? "No employees yet. Approve a pending request to add one." : "No employees yet."}
+            </li>
+          )}
           {employees.map((e) => {
             const active = e.employmentStatus === "active";
             const isMe = e.uid === currentUid;
@@ -185,6 +192,7 @@ export function EmployeesManager({ pending, employees, currentUid }: Props) {
                       {active ? "Active" : "Disabled"}
                     </span>
                     {e.role === "admin" && <span className="rounded-full bg-navy-900 px-2 py-0.5 text-xs font-medium text-white">Admin</span>}
+                    {e.role === "hr" && <span className="rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-700">HR</span>}
                   </p>
                   <p className="truncate text-sm text-slate-500">{e.email}</p>
                   <p className="text-xs text-slate-400">
@@ -192,6 +200,7 @@ export function EmployeesManager({ pending, employees, currentUid }: Props) {
                   </p>
                 </Link>
 
+                {canManage && (
                 <div className="mt-3">
                   {isMe ? (
                     <p className="text-xs text-slate-400">This is you</p>
@@ -227,6 +236,7 @@ export function EmployeesManager({ pending, employees, currentUid }: Props) {
                     </button>
                   )}
                 </div>
+                )}
               </li>
             );
           })}

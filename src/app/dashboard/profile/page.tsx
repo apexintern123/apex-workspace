@@ -1,8 +1,8 @@
-import { requirePage } from "@/lib/auth/guards";
+import { requireEmployeePage } from "@/lib/auth/guards";
 import { PageHeader } from "@/components/layout/PageHeader";
 
 export default async function ProfilePage() {
-  const user = await requirePage("worker");
+  const user = await requireEmployeePage();
   const rows: [string, string][] = [
     ["Name", user.name],
     ["Email", user.email],

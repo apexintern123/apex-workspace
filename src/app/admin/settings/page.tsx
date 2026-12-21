@@ -4,7 +4,7 @@ import { SettingsForm } from "@/modules/settings/components/SettingsForm";
 import { PageHeader } from "@/components/layout/PageHeader";
 
 export default async function SettingsPage() {
-  await requirePage("admin");
+  await requirePage("admin"); // administrators only
   const settings = await getSettings();
   return (
     <div className="max-w-2xl">

@@ -6,7 +6,7 @@ import { tsToIso } from "@/lib/firebase/serialize";
 import { istDateKey } from "@/lib/time";
 import { formatEmployeeId } from "@/lib/employee-id";
 import type { ApproveInput, UpdateEmployeeInput } from "@/lib/validation/employees";
-import type { EmploymentStatus, Role } from "@/types";
+import { parseRole, type EmploymentStatus } from "@/types";
 import type { EmployeeDetail, EmployeeRow, PendingRow } from "../types";
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -33,7 +33,7 @@ export async function listEmployees(): Promise<EmployeeRow[]> {
       name: str(x.name),
       email: str(x.email),
       employeeId: str(x.employeeId),
-      role: (x.role === "admin" ? "admin" : "worker") as Role,
+      role: parseRole(x.role),
       employmentStatus: (x.employmentStatus === "active" ? "active" : "inactive") as EmploymentStatus,
       joiningDate: str(x.joiningDate),
     };
@@ -179,7 +179,7 @@ export async function getEmployee(uid: string): Promise<EmployeeDetail | null> {
     name: str(x.name),
     email: str(x.email),
     employeeId: str(x.employeeId),
-    role: (x.role === "admin" ? "admin" : "worker") as Role,
+    role: parseRole(x.role),
     employmentStatus: (x.employmentStatus === "active" ? "active" : "inactive") as EmploymentStatus,
     joiningDate: str(x.joiningDate),
     hourlyRate: typeof x.hourlyRate === "number" ? x.hourlyRate : null,

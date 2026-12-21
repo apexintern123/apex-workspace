@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Download } from "lucide-react";
-import { requirePage } from "@/lib/auth/guards";
+import { requireStaffPage } from "@/lib/auth/guards";
 import { listEmployees } from "@/modules/employees/server/service";
 import { loadReport, MAX_RANGE_DAYS } from "@/modules/reports/server/data";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -12,7 +12,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export default async function ReportsPage(props: { searchParams: Promise<Search> }) {
   const searchParams = await props.searchParams;
-  await requirePage("admin");
+  await requireStaffPage();
 
   const today = istDateKey(new Date());
   let from = searchParams.from && DATE.test(searchParams.from) ? searchParams.from : monthStartKey(today);
@@ -26,7 +26,7 @@ export default async function ReportsPage(props: { searchParams: Promise<Search>
     listEmployees(),
     loadReport({ from, to, uid: emp || undefined }),
   ]);
-  const workers = employees.filter((e) => e.role === "worker").sort((a, b) => a.name.localeCompare(b.name));
+  const workers = employees.filter((e) => e.role !== "admin").sort((a, b) => a.name.localeCompare(b.name));
 
   const lastMonthEnd = shiftDateKey(monthStartKey(today), -1);
   const presets = [

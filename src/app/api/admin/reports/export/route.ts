@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ApiError, handle } from "@/lib/api/http";
-import { requireAdminApi } from "@/lib/auth/guards";
+import { requireStaffApi } from "@/lib/auth/guards";
 import { daysInRange } from "@/lib/time";
 import { reportToCsv } from "@/modules/reports/csv";
 import { reportToWorkbook } from "@/modules/reports/excel";
@@ -18,7 +18,7 @@ const querySchema = z.object({
 
 export function GET(req: Request) {
   return handle(async () => {
-    await requireAdminApi();
+    await requireStaffApi();
     const q = querySchema.parse(Object.fromEntries(new URL(req.url).searchParams));
     if (q.from > q.to) throw new ApiError(400, "The start date must be before the end date.");
     if (daysInRange(q.from, q.to) > MAX_RANGE_DAYS) {

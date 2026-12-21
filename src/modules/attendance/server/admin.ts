@@ -31,13 +31,14 @@ export async function getOverview(): Promise<OverviewData> {
   const today = istDateKey(now);
   const dayStart = startOfIstDay(today);
 
-  const [workersSnap, activeSnap, todaySnap] = await Promise.all([
-    db.collection("users").where("role", "==", "worker").where("employmentStatus", "==", "active").get(),
+  const [usersSnap, activeSnap, todaySnap] = await Promise.all([
+    db.collection("users").where("employmentStatus", "==", "active").get(),
     db.collection("activeSessions").get(),
     db.collection("attendance").where("dateKey", "==", today).get(),
   ]);
 
-  const workers = new Map(workersSnap.docs.map((d) => [d.id, d.data()]));
+  // Employees and HR clock in. Administrators do not, so they are not counted.
+  const workers = new Map(usersSnap.docs.filter((d) => d.data().role !== "admin").map((d) => [d.id, d.data()]));
 
   const workingNow: WorkingNowRow[] = [];
   let secondsToday = 0;
@@ -218,7 +219,7 @@ export async function addSession(adminUid: string, input: AddSessionInput) {
   await db.runTransaction(async (tx) => {
     const userSnap = await tx.get(userRef);
     const user = userSnap.data();
-    if (!userSnap.exists || !user || user.role !== "worker") throw new ApiError(404, "Employee not found.");
+    if (!userSnap.exists || !user || user.role === "admin") throw new ApiError(404, "Employee not found.");
 
     const { start, end } = parseTimes(input.clockIn, input.clockOut, now);
     if (!end) throw new ApiError(400, "A clock-out time is required.");

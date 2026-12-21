@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
-import { requirePage } from "@/lib/auth/guards";
+import { requireStaffPage } from "@/lib/auth/guards";
+import { ROLE_LABEL } from "@/types";
 import { getEmployee } from "@/modules/employees/server/service";
 import { listSessionsForAdmin } from "@/modules/attendance/server/admin";
 import { AdminSessionList } from "@/modules/attendance/components/AdminSessionList";
@@ -11,16 +12,17 @@ import { card } from "@/components/ui/styles";
 
 export default async function EmployeePage(props: { params: Promise<{ uid: string }> }) {
   const params = await props.params;
-  await requirePage("admin");
+  const me = await requireStaffPage();
   const employee = await getEmployee(params.uid);
-  if (!employee) notFound();
+  // HR works with employees. Administrator accounts are not part of her view.
+  if (!employee || (me.role !== "admin" && employee.role === "admin")) notFound();
   const history = await listSessionsForAdmin(params.uid, 60);
   const active = employee.employmentStatus === "active";
 
   const rows: [string, string][] = [
     ["Employee ID", employee.employeeId],
     ["Email", employee.email],
-    ["Role", employee.role === "admin" ? "Administrator" : "Employee"],
+    ["Role", ROLE_LABEL[employee.role]],
     ["Joined", employee.joiningDate],
   ];
 
@@ -46,15 +48,17 @@ export default async function EmployeePage(props: { params: Promise<{ uid: strin
         ))}
       </dl>
 
-      <details className="mb-8">
-        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-navy-900">Edit details</summary>
-        <div className="mt-2">
-          <EmployeeEditForm employee={employee} />
-        </div>
-      </details>
+      {me.role === "admin" && (
+        <details className="mb-8">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-navy-900">Edit details</summary>
+          <div className="mt-2">
+            <EmployeeEditForm employee={employee} />
+          </div>
+        </details>
+      )}
 
       <h2 className="mb-3 text-sm font-semibold text-navy-900">Attendance history</h2>
-      {employee.role === "worker" && (
+      {employee.role !== "admin" && (
         <div className="mb-3">
           <AddSessionForm uid={employee.uid} />
         </div>

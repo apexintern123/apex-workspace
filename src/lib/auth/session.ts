@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { adminAuth, adminDb } from "@/lib/firebase/admin";
-import type { Role } from "@/types";
+import { parseRole, type Role } from "@/types";
 
 export const SESSION_COOKIE = "apex_session";
 export const SESSION_MAX_AGE_MS = 5 * 24 * 60 * 60 * 1000;
@@ -52,7 +52,7 @@ export const getAccessState = cache(async (): Promise<AccessState> => {
     uid: decoded.uid,
     email,
     name: profileName,
-    role: d.role === "admin" ? "admin" : "worker",
+    role: parseRole(d.role),
     profile: {
       employeeId: String(d.employeeId ?? ""),
       joiningDate: String(d.joiningDate ?? ""),

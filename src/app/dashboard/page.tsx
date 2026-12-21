@@ -1,10 +1,10 @@
-import { requirePage } from "@/lib/auth/guards";
+import { requireEmployeePage } from "@/lib/auth/guards";
 import { getTodayState, listSessions } from "@/modules/attendance/server/service";
 import { ClockPanel } from "@/modules/attendance/components/ClockPanel";
 import { SessionList } from "@/modules/attendance/components/SessionList";
 
 export default async function DashboardPage() {
-  const user = await requirePage("worker");
+  const user = await requireEmployeePage();
   const [state, recent] = await Promise.all([getTodayState(user.uid), listSessions(user.uid, 7)]);
 
   return (

@@ -19,12 +19,13 @@ export async function loadReport({ from, to, uid }: Params): Promise<Result> {
 
     const [settings, usersSnap, sessionSnap] = await Promise.all([
       getSettings(),
-      db.collection("users").where("role", "==", "worker").get(),
+      db.collection("users").get(),
       q.limit(MAX_SESSIONS + 1).get(),
     ]);
 
     const workers: WorkerInput[] = usersSnap.docs
       .filter((d) => !uid || d.id === uid)
+      .filter((d) => d.data().role !== "admin")
       .map((d) => {
         const x = d.data();
         return {
