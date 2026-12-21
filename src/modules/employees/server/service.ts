@@ -4,6 +4,7 @@ import { adminAuth, adminDb } from "@/lib/firebase/admin";
 import { ApiError } from "@/lib/api/http";
 import { tsToIso } from "@/lib/firebase/serialize";
 import { istDateKey } from "@/lib/time";
+import { formatEmployeeId } from "@/lib/employee-id";
 import type { ApproveInput, UpdateEmployeeInput } from "@/lib/validation/employees";
 import type { EmploymentStatus, Role } from "@/types";
 import type { EmployeeDetail, EmployeeRow, PendingRow } from "../types";
@@ -55,26 +56,35 @@ export async function countOverview() {
   };
 }
 
-export async function approveRequest(adminUid: string, uid: string, input: ApproveInput) {
+export async function approveRequest(adminUid: string, uid: string, input: ApproveInput): Promise<string> {
   const db = adminDb();
   const pendingRef = db.collection("pendingRequests").doc(uid);
   const userRef = db.collection("users").doc(uid);
-  const idRef = db.collection("employeeIds").doc(input.employeeId);
+  const counterRef = db.collection("counters").doc("employeeId");
 
-  await db.runTransaction(async (tx) => {
-    const [pending, existing, idDoc] = await Promise.all([
+  const employeeId = await db.runTransaction(async (tx) => {
+    const [pending, existing, counter] = await Promise.all([
       tx.get(pendingRef),
       tx.get(userRef),
-      tx.get(idRef),
+      tx.get(counterRef),
     ]);
     if (!pending.exists) throw new ApiError(404, "This request no longer exists.");
     if (existing.exists) throw new ApiError(409, "This person is already an employee.");
-    if (idDoc.exists) throw new ApiError(409, `Employee ID ${input.employeeId} is already in use.`);
+
+    // Next number in approval order. Skip any ID that is somehow already taken.
+    let n = Number(counter.data()?.next) || 1;
+    let idRef = db.collection("employeeIds").doc(formatEmployeeId(n));
+    for (let tries = 0; tries < 50 && (await tx.get(idRef)).exists; tries++) {
+      n += 1;
+      idRef = db.collection("employeeIds").doc(formatEmployeeId(n));
+    }
+    if ((await tx.get(idRef)).exists) throw new ApiError(409, "Could not assign an employee ID. Try again.");
+    const employeeId = formatEmployeeId(n);
 
     const p = pending.data() ?? {};
     tx.set(userRef, {
       uid,
-      employeeId: input.employeeId,
+      employeeId,
       name: str(p.name) || str(p.email),
       email: str(p.email),
       phone: input.phone,
@@ -89,18 +99,21 @@ export async function approveRequest(adminUid: string, uid: string, input: Appro
       updatedAt: FieldValue.serverTimestamp(),
     });
     tx.set(idRef, { uid });
+    tx.set(counterRef, { next: n + 1 });
     tx.delete(pendingRef);
     tx.set(db.collection("auditLogs").doc(), {
       action: "REQUEST_APPROVED",
       targetUid: uid,
       performedBy: adminUid,
-      detail: { role: input.role, employeeId: input.employeeId },
+      detail: { role: input.role, employeeId },
       createdAt: FieldValue.serverTimestamp(),
     });
+    return employeeId;
   });
 
   // Claims are for Firestore rules later; the server itself always reads the users document.
   await adminAuth().setCustomUserClaims(uid, { role: input.role });
+  return employeeId;
 }
 
 export async function rejectRequest(adminUid: string, uid: string, block = false) {

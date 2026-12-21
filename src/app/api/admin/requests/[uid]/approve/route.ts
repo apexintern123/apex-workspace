@@ -9,7 +9,7 @@ export async function POST(req: Request, props: { params: Promise<{ uid: string 
   return handle(async () => {
     const admin = await requireAdminApi();
     const input = approveSchema.parse(await req.json());
-    await approveRequest(admin.uid, params.uid, input);
-    return NextResponse.json({ ok: true });
+    const employeeId = await approveRequest(admin.uid, params.uid, input);
+    return NextResponse.json({ ok: true, employeeId });
   });
 }

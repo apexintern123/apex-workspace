@@ -2,11 +2,6 @@ import { z } from "zod";
 
 export const approveSchema = z.object({
   role: z.enum(["worker", "admin"], { message: "Choose a role" }),
-  employeeId: z
-    .string()
-    .trim()
-    .regex(/^[A-Za-z0-9-]{2,20}$/, "Employee ID must be 2 to 20 letters, numbers or hyphens")
-    .transform((s) => s.toUpperCase()),
   designation: z.string().trim().min(1, "Designation is required").max(80),
   department: z.string().trim().min(1, "Department is required").max(80),
   phone: z.string().trim().max(20, "Phone number is too long").default(""),

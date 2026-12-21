@@ -54,7 +54,6 @@ export function EmployeesManager({ pending, employees, currentUid }: Props) {
   async function approve(uid: string, form: FormData) {
     const ok = await call(uid, `/api/admin/requests/${uid}/approve`, {
       role: form.get("role"),
-      employeeId: form.get("employeeId"),
       designation: form.get("designation"),
       department: form.get("department"),
       phone: form.get("phone") ?? "",
@@ -152,10 +151,12 @@ export function EmployeesManager({ pending, employees, currentUid }: Props) {
                       <option value="admin">Administrator</option>
                     </select>
                   </label>
-                  <label className="text-sm text-slate-600">
+                  <div className="text-sm text-slate-600">
                     Employee ID
-                    <input name="employeeId" required placeholder="EMP-001" autoCapitalize="characters" className={`${input} mt-1`} />
-                  </label>
+                    <p className="mt-1 flex min-h-11 items-center rounded-lg border border-dashed border-slate-300 px-3 text-slate-500">
+                      Assigned automatically
+                    </p>
+                  </div>
                   <label className="text-sm text-slate-600">
                     Designation
                     <input name="designation" required className={`${input} mt-1`} />
