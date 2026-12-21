@@ -3,7 +3,8 @@ import { handle } from "@/lib/api/http";
 import { requireAdminApi } from "@/lib/auth/guards";
 import { rejectRequest } from "@/modules/employees/server/service";
 
-export function POST(req: Request, { params }: { params: { uid: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ uid: string }> }) {
+  const params = await props.params;
   return handle(async () => {
     const admin = await requireAdminApi();
     const body = (await req.json().catch(() => ({}))) as { block?: unknown };

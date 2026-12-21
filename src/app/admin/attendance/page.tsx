@@ -10,7 +10,8 @@ import { formatDuration, istDateKey, monthStartKey, shiftDateKey, weekStartKey }
 type Search = { from?: string; to?: string; emp?: string };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-export default async function AdminAttendancePage({ searchParams }: { searchParams: Search }) {
+export default async function AdminAttendancePage(props: { searchParams: Promise<Search> }) {
+  const searchParams = await props.searchParams;
   await requirePage("admin");
 
   const today = istDateKey(new Date());

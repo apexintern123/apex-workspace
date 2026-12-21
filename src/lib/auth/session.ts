@@ -27,7 +27,7 @@ export type AccessState =
  * status from Firestore. Nothing the browser sends is trusted for roles.
  */
 export const getAccessState = cache(async (): Promise<AccessState> => {
-  const cookie = cookies().get(SESSION_COOKIE)?.value;
+  const cookie = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!cookie) return { kind: "anonymous" };
 
   const auth = adminAuth();

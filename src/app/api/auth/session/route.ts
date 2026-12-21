@@ -51,7 +51,7 @@ export function POST(req: Request) {
     }
 
     const sessionCookie = await auth.createSessionCookie(idToken, { expiresIn: SESSION_MAX_AGE_MS });
-    cookies().set(SESSION_COOKIE, sessionCookie, {
+    (await cookies()).set(SESSION_COOKIE, sessionCookie, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
