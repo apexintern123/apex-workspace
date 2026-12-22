@@ -1,0 +1,123 @@
+import Link from "next/link";
+import { ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { requirePage } from "@/lib/auth/guards";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { btn, card } from "@/components/ui/styles";
+import { istDateKey } from "@/lib/time";
+import { clock12, formatInr, MONTH_RE, monthRange } from "@/modules/payroll/month";
+import { PAYROLL_RULES as R } from "@/modules/payroll/rules";
+import { loadPayroll } from "@/modules/payroll/server/data";
+import { getSettings } from "@/modules/settings/server/service";
+
+export default async function PayrollPage(props: { searchParams: Promise<{ month?: string }> }) {
+  const { month: raw } = await props.searchParams;
+  await requirePage("admin"); // administrators only: salaries are private
+
+  const thisMonth = istDateKey(new Date()).slice(0, 7);
+  const month = raw && MONTH_RE.test(raw) ? raw : thisMonth;
+  const range = monthRange(month);
+  const [{ rows, truncated, indexMissing }, settings] = await Promise.all([loadPayroll(month), getSettings()]);
+  const [sh, sm] = settings.lateAfter.split(":").map(Number);
+  const cutoff = sh * 60 + sm + settings.graceMinutes;
+  const total = rows?.reduce((s, r) => s + r.net, 0) ?? 0;
+  const missing = rows?.filter((r) => r.salary === null && !r.flexible).length ?? 0;
+  const nav = "flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700";
+
+  return (
+    <>
+      <PageHeader title="Payroll" description="Pay worked out from attendance. Only administrators can see this page." />
+
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <Link href={`/admin/payroll?month=${range.prev}`} className={nav} aria-label="Previous month">
+          <ChevronLeft className="h-5 w-5" aria-hidden />
+        </Link>
+        <p className="text-base font-semibold text-navy-900">{range.label}</p>
+        {month < thisMonth ? (
+          <Link href={`/admin/payroll?month=${range.next}`} className={nav} aria-label="Next month">
+            <ChevronRight className="h-5 w-5" aria-hidden />
+          </Link>
+        ) : (
+          <span className={`${nav} opacity-30`} aria-hidden>
+            <ChevronRight className="h-5 w-5" />
+          </span>
+        )}
+      </div>
+
+      {(indexMissing || truncated || !rows) && (
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Payroll could not be calculated right now. Try again in a few minutes.
+        </p>
+      )}
+
+      {rows && (
+        <>
+          <div className={`${card} mb-4 p-4`}>
+            <p className="text-sm text-slate-500">{month === thisMonth ? "Net pay so far this month" : "Net pay for the month"}</p>
+            <p className="mt-1 text-2xl font-semibold text-navy-900">{formatInr(total)}</p>
+            {missing > 0 && <p className="mt-1 text-sm text-amber-800">{missing} without a salary set. Open the person on the Employees page to add it.</p>}
+          </div>
+
+          <a href={`/api/admin/payroll/export?month=${month}`} className={`${btn.ghost} mb-5 w-full sm:w-auto`}>
+            <Download className="h-4 w-4" aria-hidden /> Download CSV
+          </a>
+
+          {rows.length === 0 ? (
+            <p className={`${card} px-4 py-8 text-center text-sm text-slate-500`}>No employees to pay.</p>
+          ) : (
+            <ul className="grid gap-3 lg:grid-cols-2">
+              {rows.map((r) => (
+                <li key={r.uid} className={`${card} p-4`}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <Link href={`/admin/employees/${r.uid}`} className="font-semibold text-navy-900 hover:underline">
+                        {r.name}
+                      </Link>
+                      <p className="text-xs text-slate-500">
+                        {r.employeeId}
+                        {r.flexible && " · Flexible hours"}
+                      </p>
+                    </div>
+                    <p className="shrink-0 text-lg font-semibold text-navy-900">{r.salary === null ? "—" : formatInr(r.net)}</p>
+                  </div>
+                  {r.salary === null ? (
+                    <p className="mt-2 text-sm text-amber-800">Salary not set.</p>
+                  ) : (
+                    <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm">
+                      <dt className="text-slate-500">Monthly salary</dt>
+                      <dd className="text-right">{formatInr(r.salary)}</dd>
+                      <dt className="text-slate-500">
+                        Paid days ({r.payableDays} of {r.workingDays})
+                        {r.halfDays > 0 && `, ${r.halfDays} half`}
+                      </dt>
+                      <dd className="text-right">{formatInr(r.earned)}</dd>
+                      <dt className="text-slate-500">Late deduction ({r.lateSlots} × {R.latePenaltyPercent}%)</dt>
+                      <dd className="text-right text-red-700">{r.latePenalty > 0 ? `− ${formatInr(r.latePenalty)}` : formatInr(0)}</dd>
+                      <dt className="text-slate-500">Overtime ({r.overtimeSlots} × {R.overtimePercent}%)</dt>
+                      <dd className="text-right text-emerald-700">{r.overtime > 0 ? `+ ${formatInr(r.overtime)}` : formatInr(0)}</dd>
+                    </dl>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className={`${card} mt-6 p-4 text-sm text-slate-600`}>
+            <h2 className="mb-2 font-semibold text-navy-900">How pay is worked out</h2>
+            <ul className="list-disc space-y-1 pl-5">
+              <li>A day&rsquo;s pay is the monthly salary divided by the working days in the month (Sundays are not counted).</li>
+              <li>
+                Clock in after {clock12(cutoff)}: {R.latePenaltyPercent}% of the monthly salary is cut for every {R.slotMinutes} minutes
+                started. After {clock12(R.halfDayAfterMinutes)} it is a half day instead.
+              </li>
+              <li>
+                Clock out after {clock12(R.overtimeAfterMinutes)}: {R.overtimePercent}% of the monthly salary is added for every full {R.slotMinutes} minutes.
+              </li>
+              <li>People on flexible hours are paid for every working day, with no late cuts or overtime.</li>
+              <li>Work done on a Sunday is not counted yet.</li>
+            </ul>
+          </div>
+        </>
+      )}
+    </>
+  );
+}

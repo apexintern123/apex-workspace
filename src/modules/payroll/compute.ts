@@ -1,0 +1,97 @@
+import { istDateKey, istMinutesOfDay } from "@/lib/time";
+import type { Report } from "@/modules/reports/types";
+import { PAYROLL_RULES as R } from "./rules";
+
+export type PayrollRow = {
+  uid: string;
+  name: string;
+  employeeId: string;
+  active: boolean;
+  flexible: boolean;
+  salary: number | null;
+  workingDays: number;
+  /** Full days plus half days counted as 0.5. */
+  payableDays: number;
+  halfDays: number;
+  lateSlots: number;
+  overtimeSlots: number;
+  earned: number;
+  latePenalty: number;
+  overtime: number;
+  net: number;
+};
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Pure function: turns a month's attendance report plus salaries into pay.
+ *  - Day rate = monthly salary / working days in the month (weekly offs excluded).
+ *  - Present = 1 day. First clock-in after the half-day time = 0.5 day, no further penalty.
+ *  - Late before that: 1% of the monthly salary per started 30 minutes after the cutoff.
+ *  - Last clock-out after 7:00 pm: +1% of the monthly salary per full 30 minutes.
+ *  - Flexible people are paid every working day from joining until today, with no penalty or overtime.
+ *  - Forgiven late days are on time. Work on weekly offs is not counted in this version.
+ */
+export function computePayroll(report: Report, salaries: Map<string, number | null>): PayrollRow[] {
+  const off = report.settings.weeklyOff;
+  const isOff = (d: string) => off.includes(new Date(`${d}T00:00:00Z`).getUTCDay());
+  const workingDates = report.days.filter((d) => !isOff(d));
+  const workingDays = workingDates.length;
+  const [h, m] = report.settings.lateAfter.split(":").map(Number);
+  const cutoff = h * 60 + m + report.settings.graceMinutes;
+
+  return report.employees.map((e) => {
+    const salary = salaries.get(e.worker.uid) ?? null;
+    let payable = 0;
+    let halfDays = 0;
+    let lateSlots = 0;
+    let overtimeSlots = 0;
+
+    for (const cell of e.days) {
+      if (isOff(cell.date)) continue;
+      const worked = cell.status === "PRESENT" || cell.status === "LATE";
+
+      if (e.worker.flexible) {
+        const eligible = e.worker.active ? cell.date >= e.worker.joiningDate && cell.date <= report.todayKey : worked;
+        if (eligible) payable += 1;
+        continue;
+      }
+      if (!worked || !cell.firstIn) continue;
+
+      if (cell.status === "LATE" && istMinutesOfDay(cell.firstIn) > R.halfDayAfterMinutes) {
+        payable += 0.5;
+        halfDays += 1;
+      } else {
+        payable += 1;
+        if (cell.status === "LATE") lateSlots += Math.ceil((istMinutesOfDay(cell.firstIn) - cutoff) / R.slotMinutes);
+      }
+
+      if (cell.lastOut) {
+        const outMinutes = istDateKey(cell.lastOut) === cell.date ? istMinutesOfDay(cell.lastOut) : 1440;
+        if (outMinutes > R.overtimeAfterMinutes) overtimeSlots += Math.floor((outMinutes - R.overtimeAfterMinutes) / R.slotMinutes);
+      }
+    }
+
+    const base = salary ?? 0;
+    const earned = workingDays > 0 ? round2((base * payable) / workingDays) : 0;
+    const latePenalty = round2((base * R.latePenaltyPercent * lateSlots) / 100);
+    const overtime = round2((base * R.overtimePercent * overtimeSlots) / 100);
+    return {
+      uid: e.worker.uid,
+      name: e.worker.name,
+      employeeId: e.worker.employeeId,
+      active: e.worker.active,
+      flexible: e.worker.flexible === true,
+      salary,
+      workingDays,
+      payableDays: payable,
+      halfDays,
+      lateSlots,
+      overtimeSlots,
+      earned,
+      latePenalty,
+      overtime,
+      net: round2(Math.max(0, earned - latePenalty + overtime)),
+    };
+  });
+}

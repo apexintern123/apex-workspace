@@ -222,10 +222,28 @@ export async function getEmployee(uid: string): Promise<EmployeeDetail | null> {
     role: parseRole(x.role),
     employmentStatus: (x.employmentStatus === "active" ? "active" : "inactive") as EmploymentStatus,
     joiningDate: str(x.joiningDate),
-    hourlyRate: typeof x.hourlyRate === "number" ? x.hourlyRate : null,
     monthlySalary: typeof x.monthlySalary === "number" ? x.monthlySalary : null,
     flexibleHours: x.flexibleHours === true,
   };
+}
+
+/** Administrators only (enforced by the route). The audit log records who changed it, not the amounts. */
+export async function setMonthlySalary(adminUid: string, uid: string, monthlySalary: number | null) {
+  const db = adminDb();
+  const ref = db.collection("users").doc(uid);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new ApiError(404, "Employee not found.");
+    if (snap.data()?.role === "admin") throw new ApiError(400, "Administrators are not on payroll.");
+    tx.update(ref, { monthlySalary, updatedAt: FieldValue.serverTimestamp() });
+    tx.set(db.collection("auditLogs").doc(), {
+      action: "SALARY_UPDATED",
+      targetUid: uid,
+      performedBy: adminUid,
+      detail: { employeeId: str(snap.data()?.employeeId) },
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  });
 }
 
 /** Administrators only (enforced by the route). Flexible people are never marked late or absent. */

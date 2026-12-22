@@ -6,11 +6,6 @@ import { Loader2 } from "lucide-react";
 import { btn, card, input } from "@/components/ui/styles";
 import type { EmployeeDetail } from "../types";
 
-const num = (v: FormDataEntryValue | null) => {
-  const s = String(v ?? "").trim();
-  return s === "" ? null : Number(s);
-};
-
 export function EmployeeEditForm({ employee }: { employee: EmployeeDetail }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -26,8 +21,6 @@ export function EmployeeEditForm({ employee }: { employee: EmployeeDetail }) {
         body: JSON.stringify({
           name: form.get("name"),
           joiningDate: form.get("joiningDate"),
-          hourlyRate: num(form.get("hourlyRate")),
-          monthlySalary: num(form.get("monthlySalary")),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -58,14 +51,6 @@ export function EmployeeEditForm({ employee }: { employee: EmployeeDetail }) {
       <label className="text-sm text-slate-600">
         Joining date (absences count from this day)
         <input name="joiningDate" type="date" required defaultValue={employee.joiningDate} className={`${input} mt-1`} />
-      </label>
-      <label className="text-sm text-slate-600">
-        Hourly rate (for future payroll)
-        <input name="hourlyRate" type="number" inputMode="decimal" min="0" step="any" defaultValue={employee.hourlyRate ?? ""} className={`${input} mt-1`} />
-      </label>
-      <label className="text-sm text-slate-600">
-        Monthly salary (for future payroll)
-        <input name="monthlySalary" type="number" inputMode="decimal" min="0" step="any" defaultValue={employee.monthlySalary ?? ""} className={`${input} mt-1`} />
       </label>
       {message && (
         <p role={message.ok ? "status" : "alert"} className={`text-sm sm:col-span-2 ${message.ok ? "text-emerald-700" : "text-red-700"}`}>

@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Clock, LayoutDashboard, Settings, User, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, Clock, LayoutDashboard, Settings, User, Users, Wallet, type LucideIcon } from "lucide-react";
 
 const ICONS: Record<string, LucideIcon> = {
   overview: LayoutDashboard,
   employees: Users,
   attendance: Clock,
   reports: BarChart3,
+  payroll: Wallet,
   settings: Settings,
   profile: User,
 };

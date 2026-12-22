@@ -10,6 +10,7 @@ import { AddSessionForm } from "@/modules/attendance/components/AddSessionForm";
 import { EmployeeEditForm } from "@/modules/employees/components/EmployeeEditForm";
 import { RoleForm } from "@/modules/employees/components/RoleForm";
 import { FlexibleForm } from "@/modules/employees/components/FlexibleForm";
+import { SalaryForm } from "@/modules/employees/components/SalaryForm";
 import { card } from "@/components/ui/styles";
 
 export default async function EmployeePage(props: { params: Promise<{ uid: string }> }) {
@@ -52,6 +53,7 @@ export default async function EmployeePage(props: { params: Promise<{ uid: strin
 
       {me.role === "admin" && <RoleForm uid={employee.uid} role={employee.role} isSelf={me.uid === employee.uid} />}
       {me.role === "admin" && employee.role !== "admin" && <FlexibleForm uid={employee.uid} flexible={employee.flexibleHours} />}
+      {me.role === "admin" && employee.role !== "admin" && <SalaryForm uid={employee.uid} monthlySalary={employee.monthlySalary} />}
 
       {me.role === "admin" && (
         <details className="mb-8">
