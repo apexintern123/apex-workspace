@@ -20,4 +20,5 @@ export type EmployeeRow = {
 export type EmployeeDetail = EmployeeRow & {
   hourlyRate: number | null;
   monthlySalary: number | null;
+  flexibleHours: boolean;
 };

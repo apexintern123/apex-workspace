@@ -224,7 +224,27 @@ export async function getEmployee(uid: string): Promise<EmployeeDetail | null> {
     joiningDate: str(x.joiningDate),
     hourlyRate: typeof x.hourlyRate === "number" ? x.hourlyRate : null,
     monthlySalary: typeof x.monthlySalary === "number" ? x.monthlySalary : null,
+    flexibleHours: x.flexibleHours === true,
   };
+}
+
+/** Administrators only (enforced by the route). Flexible people are never marked late or absent. */
+export async function setFlexibleHours(adminUid: string, uid: string, flexible: boolean) {
+  const db = adminDb();
+  const ref = db.collection("users").doc(uid);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new ApiError(404, "Employee not found.");
+    if (snap.data()?.role === "admin") throw new ApiError(400, "Administrators do not clock in.");
+    tx.update(ref, { flexibleHours: flexible, updatedAt: FieldValue.serverTimestamp() });
+    tx.set(db.collection("auditLogs").doc(), {
+      action: flexible ? "FLEXIBLE_HOURS_ON" : "FLEXIBLE_HOURS_OFF",
+      targetUid: uid,
+      performedBy: adminUid,
+      detail: { employeeId: str(snap.data()?.employeeId) },
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  });
 }
 
 export async function updateEmployee(adminUid: string, uid: string, input: UpdateEmployeeInput) {

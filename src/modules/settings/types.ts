@@ -8,6 +8,6 @@ export type AttendanceSettings = {
 
 export const DEFAULT_SETTINGS: AttendanceSettings = {
   lateAfter: "10:00",
-  graceMinutes: 10,
+  graceMinutes: 15,
   weeklyOff: [0],
 };

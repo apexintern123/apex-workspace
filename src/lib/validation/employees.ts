@@ -9,6 +9,8 @@ export const roleSchema = z.object({
   role: z.enum(["worker", "hr", "admin"], { message: "Choose a role" }),
 });
 
+export const flexibleSchema = z.object({ flexible: z.boolean() });
+
 export const statusSchema = z.object({
   status: z.enum(["active", "inactive"], { message: "Invalid status" }),
 });

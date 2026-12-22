@@ -34,6 +34,7 @@ export async function loadReport({ from, to, uid }: Params): Promise<Result> {
           employeeId: String(x.employeeId ?? ""),
           joiningDate: String(x.joiningDate ?? "0000-00-00"),
           active: x.employmentStatus === "active",
+          flexible: x.flexibleHours === true,
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name));
@@ -46,6 +47,7 @@ export async function loadReport({ from, to, uid }: Params): Promise<Result> {
         clockOut: x.clockOutAt ? (x.clockOutAt as Timestamp).toDate() : null,
         durationSeconds: typeof x.durationSeconds === "number" ? x.durationSeconds : null,
         edited: x.edited === true || x.addedByAdmin === true,
+        lateExcused: x.lateExcused === true,
       };
     });
 

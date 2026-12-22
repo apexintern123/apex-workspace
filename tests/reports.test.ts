@@ -40,7 +40,7 @@ describe("buildReport", () => {
       [worker()],
       [
         session("2026-12-14", "09:30", "18:00"), // Mon on time
-        session("2026-12-15", "10:11", "18:00"), // Tue just past 10:00 + 10 min grace -> late
+        session("2026-12-15", "10:16", "18:00"), // Tue just past 10:00 + 15 min grace -> late
         // Wed 16th: nothing -> absent
       ],
     );
@@ -48,11 +48,11 @@ describe("buildReport", () => {
   });
 
   it("allows the grace period", () => {
-    const r = run([worker()], [session("2026-12-14", "10:10", "18:00")]);
+    const r = run([worker()], [session("2026-12-14", "10:15", "18:00")]);
     expect(r.employees[0].days[0].status).toBe("PRESENT");
-    const late = run([worker()], [session("2026-12-14", "10:11", "18:00")]);
+    const late = run([worker()], [session("2026-12-14", "10:16", "18:00")]);
     expect(late.employees[0].days[0].status).toBe("LATE");
-    expect(late.employees[0].days[0].lateByMinutes).toBe(11);
+    expect(late.employees[0].days[0].lateByMinutes).toBe(16);
   });
 
   it("never marks weekly off days absent", () => {
@@ -116,5 +116,22 @@ describe("buildReport", () => {
     const r = run([worker()], [session("2026-12-14", "23:00", "23:50")]);
     expect(r.employees[0].days[0].sessions).toBe(1);
     expect(r.employees[0].days[1].sessions).toBe(0);
+  });
+});
+
+describe("late forgiveness and flexible hours", () => {
+  it("a forgiven day is present, not late", () => {
+    const r = run([worker()], [session("2026-12-14", "11:00", "18:00", { lateExcused: true })]);
+    expect(r.employees[0].days[0].status).toBe("PRESENT");
+    expect(r.employees[0].late).toBe(0);
+  });
+
+  it("flexible people are never late or absent, and hours still count", () => {
+    const r = run([worker({ flexible: true })], [session("2026-12-14", "16:00", "17:00")]);
+    const days = r.employees[0].days;
+    expect(days[0].status).toBe("PRESENT");
+    expect(days[0].seconds).toBe(3600);
+    expect(days[2].status).toBe("NA"); // Wed with no session is not absent
+    expect(r.employees[0].absent).toBe(0);
   });
 });

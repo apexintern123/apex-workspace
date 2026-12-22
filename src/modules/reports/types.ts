@@ -8,6 +8,8 @@ export type SessionInput = {
   clockOut: Date | null;
   durationSeconds: number | null;
   edited: boolean;
+  /** An admin forgave the late mark for this day. */
+  lateExcused?: boolean;
 };
 
 export type WorkerInput = {
@@ -16,6 +18,8 @@ export type WorkerInput = {
   employeeId: string;
   joiningDate: string;
   active: boolean;
+  /** Flexible hours: never marked late or absent. Hours still count. */
+  flexible?: boolean;
 };
 
 export type DayCell = {

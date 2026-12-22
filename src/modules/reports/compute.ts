@@ -15,7 +15,8 @@ const dow = (key: string) => new Date(`${key}T00:00:00Z`).getUTCDay();
 
 /**
  * Pure function: turns raw sessions into per-employee, per-day attendance.
- *  - Present: at least one session that day. Late: first clock-in after start time plus grace.
+ *  - Present: at least one session that day. Late: first clock-in after start time plus grace,
+ *    unless the day was forgiven or the person has flexible hours (never late, never absent).
  *  - Absent: no session on a working day (not a weekly off, after joining, before today).
  *  - Today without a session is "Not yet", never absent. Disabled employees are not marked absent,
  *    because the system does not record when they left.
@@ -52,7 +53,8 @@ export function buildReport({ from, to, workers, sessions, settings, now }: Para
         if (list.some((s) => s.edited)) note = note ? `${note}; edited` : "Edited by admin";
         const firstIn = list[0].clockIn;
         const lastOut = [...list].reverse().find((s) => s.clockOut)?.clockOut ?? null;
-        const late = istMinutesOfDay(firstIn) > lateThreshold;
+        const forgiven = worker.flexible === true || list.some((s) => s.lateExcused);
+        const late = !forgiven && istMinutesOfDay(firstIn) > lateThreshold;
         return {
           date,
           status: late ? "LATE" : "PRESENT",
@@ -66,7 +68,7 @@ export function buildReport({ from, to, workers, sessions, settings, now }: Para
       }
 
       if (date < worker.joiningDate || date > todayKey) return { date, status: "NA", ...empty } as DayCell;
-      if (!worker.active) return { date, status: "NA", ...empty } as DayCell;
+      if (!worker.active || worker.flexible) return { date, status: "NA", ...empty } as DayCell;
       if (settings.weeklyOff.includes(dow(date))) return { date, status: "OFF", ...empty } as DayCell;
       if (date === todayKey) return { date, status: "NOT_YET", ...empty } as DayCell;
       return { date, status: "ABSENT", ...empty } as DayCell;
