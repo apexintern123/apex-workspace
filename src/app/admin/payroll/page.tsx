@@ -106,11 +106,11 @@ export default async function PayrollPage(props: { searchParams: Promise<{ month
             <ul className="list-disc space-y-1 pl-5">
               <li>A day&rsquo;s pay is the monthly salary divided by the working days in the month (Sundays are not counted).</li>
               <li>
-                Clock in after {clock12(cutoff)}: {R.latePenaltyPercent}% of the monthly salary is cut for every {R.slotMinutes} minutes
+                Clock in after {clock12(cutoff)}: {R.latePenaltyPercent}% of one day&rsquo;s pay is cut for every {R.slotMinutes} minutes
                 started. After {clock12(R.halfDayAfterMinutes)} it is a half day instead.
               </li>
               <li>
-                Clock out after {clock12(R.overtimeAfterMinutes)}: {R.overtimePercent}% of the monthly salary is added for every full {R.slotMinutes} minutes.
+                Clock out after {clock12(R.overtimeAfterMinutes)}: {R.overtimePercent}% of one day&rsquo;s pay is added for every full {R.slotMinutes} minutes.
               </li>
               <li>People on flexible hours are paid for every working day, with no late cuts or overtime.</li>
               <li>Work done on a Sunday is not counted yet.</li>

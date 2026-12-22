@@ -27,8 +27,8 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
  * Pure function: turns a month's attendance report plus salaries into pay.
  *  - Day rate = monthly salary / working days in the month (weekly offs excluded).
  *  - Present = 1 day. First clock-in after the half-day time = 0.5 day, no further penalty.
- *  - Late before that: 1% of the monthly salary per started 30 minutes after the cutoff.
- *  - Last clock-out after 7:00 pm: +1% of the monthly salary per full 30 minutes.
+ *  - Late before that: 1% of one day's pay per started 30 minutes after the cutoff.
+ *  - Last clock-out after 7:00 pm: +1% of one day's pay per full 30 minutes.
  *  - Flexible people are paid every working day from joining until today, with no penalty or overtime.
  *  - Forgiven late days are on time. Work on weekly offs is not counted in this version.
  */
@@ -73,9 +73,10 @@ export function computePayroll(report: Report, salaries: Map<string, number | nu
     }
 
     const base = salary ?? 0;
-    const earned = workingDays > 0 ? round2((base * payable) / workingDays) : 0;
-    const latePenalty = round2((base * R.latePenaltyPercent * lateSlots) / 100);
-    const overtime = round2((base * R.overtimePercent * overtimeSlots) / 100);
+    const dayRate = workingDays > 0 ? base / workingDays : 0;
+    const earned = round2(dayRate * payable);
+    const latePenalty = round2((dayRate * R.latePenaltyPercent * lateSlots) / 100);
+    const overtime = round2((dayRate * R.overtimePercent * overtimeSlots) / 100);
     return {
       uid: e.worker.uid,
       name: e.worker.name,
