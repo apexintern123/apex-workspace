@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
-import { requirePage } from "@/lib/auth/guards";
+import { requireStaffPage } from "@/lib/auth/guards";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { btn, card } from "@/components/ui/styles";
 import { istDateKey } from "@/lib/time";
@@ -11,7 +11,7 @@ import { getSettings } from "@/modules/settings/server/service";
 
 export default async function PayrollPage(props: { searchParams: Promise<{ month?: string }> }) {
   const { month: raw } = await props.searchParams;
-  await requirePage("admin"); // administrators only: salaries are private
+  const me = await requireStaffPage(); // administrators and HR can view. Only administrators can change salaries.
 
   const thisMonth = istDateKey(new Date()).slice(0, 7);
   const month = raw && MONTH_RE.test(raw) ? raw : thisMonth;
@@ -25,7 +25,7 @@ export default async function PayrollPage(props: { searchParams: Promise<{ month
 
   return (
     <>
-      <PageHeader title="Payroll" description="Pay worked out from attendance. Only administrators can see this page." />
+      <PageHeader title="Payroll" description={me.role === "admin" ? "Pay worked out from attendance. Only administrators and HR can see this page." : "Pay worked out from attendance. View only: an administrator sets the salaries."} />
 
       <div className="mb-4 flex items-center justify-between gap-2">
         <Link href={`/admin/payroll?month=${range.prev}`} className={nav} aria-label="Previous month">
@@ -77,7 +77,7 @@ export default async function PayrollPage(props: { searchParams: Promise<{ month
                         {r.flexible && " · Flexible hours"}
                       </p>
                     </div>
-                    <p className="shrink-0 text-lg font-semibold text-navy-900">{r.salary === null ? "—" : formatInr(r.net)}</p>
+                    <p className="shrink-0 text-lg font-semibold text-navy-900">{r.salary === null && r.reimbursement === 0 ? "—" : formatInr(r.net)}</p>
                   </div>
                   {r.salary === null ? (
                     <p className="mt-2 text-sm text-amber-800">Salary not set.</p>
@@ -88,12 +88,16 @@ export default async function PayrollPage(props: { searchParams: Promise<{ month
                       <dt className="text-slate-500">
                         Paid days ({r.payableDays} of {r.workingDays})
                         {r.halfDays > 0 && `, ${r.halfDays} half`}
+                        {r.paidLeaveDays > 0 && `, ${r.paidLeaveDays} paid leave`}
+                        {r.unpaidLeaveDays > 0 && `, ${r.unpaidLeaveDays} unpaid leave`}
                       </dt>
                       <dd className="text-right">{formatInr(r.earned)}</dd>
                       <dt className="text-slate-500">Late deduction ({r.lateSlots} × {R.latePenaltyPercent}%)</dt>
                       <dd className="text-right text-red-700">{r.latePenalty > 0 ? `− ${formatInr(r.latePenalty)}` : formatInr(0)}</dd>
                       <dt className="text-slate-500">Overtime ({r.overtimeSlots} × {R.overtimePercent}%)</dt>
                       <dd className="text-right text-emerald-700">{r.overtime > 0 ? `+ ${formatInr(r.overtime)}` : formatInr(0)}</dd>
+                      <dt className="text-slate-500">Expenses approved</dt>
+                      <dd className="text-right text-emerald-700">{r.reimbursement > 0 ? `+ ${formatInr(r.reimbursement)}` : formatInr(0)}</dd>
                     </dl>
                   )}
                 </li>
@@ -112,6 +116,8 @@ export default async function PayrollPage(props: { searchParams: Promise<{ month
               <li>
                 Clock out after {clock12(R.overtimeAfterMinutes)}: {R.overtimePercent}% of one day&rsquo;s pay is added for every full {R.slotMinutes} minutes.
               </li>
+              <li>Approved paid leave counts as a worked day. Unpaid leave is not paid.</li>
+              <li>Approved expense claims are added on top, in the month they were approved. They are not salary.</li>
               <li>People on flexible hours are paid for every working day, with no late cuts or overtime.</li>
               <li>Work done on a Sunday is not counted yet.</li>
             </ul>

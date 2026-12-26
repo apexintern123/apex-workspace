@@ -6,6 +6,7 @@ import { tsToIso } from "@/lib/firebase/serialize";
 import { istDateKey, istLocalToDate, secondsBetween, startOfIstDay } from "@/lib/time";
 import type { AddSessionInput, EditSessionInput } from "@/lib/validation/attendance";
 import type { AdminSessionRow, OverviewData, WorkingNowRow } from "../types";
+import { onLeaveToday } from "@/modules/leave/server/service";
 import { toRow } from "./service";
 
 const MAX_SESSION_SECONDS = 24 * 60 * 60;
@@ -31,10 +32,11 @@ export async function getOverview(): Promise<OverviewData> {
   const today = istDateKey(now);
   const dayStart = startOfIstDay(today);
 
-  const [usersSnap, activeSnap, todaySnap] = await Promise.all([
+  const [usersSnap, activeSnap, todaySnap, leaveUids] = await Promise.all([
     db.collection("users").where("employmentStatus", "==", "active").get(),
     db.collection("activeSessions").get(),
     db.collection("attendance").where("dateKey", "==", today).get(),
+    onLeaveToday(today),
   ]);
 
   // Employees and HR clock in. Administrators do not, so they are not counted.
@@ -72,7 +74,13 @@ export async function getOverview(): Promise<OverviewData> {
     totalEmployees: workers.size,
     working: workingUids.size,
     completed: completedUids.size,
-    notClockedIn: workers.size - workingUids.size - completedUids.size,
+    // People on approved leave are not "missing".
+    onLeave: [...workers.keys()].filter((id) => leaveUids.has(id) && !workingUids.has(id) && !completedUids.has(id)).length,
+    notClockedIn:
+      workers.size -
+      workingUids.size -
+      completedUids.size -
+      [...workers.keys()].filter((id) => leaveUids.has(id) && !workingUids.has(id) && !completedUids.has(id)).length,
     secondsToday,
     workingNow,
     serverNow: now.toISOString(),

@@ -1,6 +1,9 @@
 import type { AttendanceSettings } from "@/modules/settings/types";
 
-export type DayStatus = "PRESENT" | "LATE" | "ABSENT" | "OFF" | "NOT_YET" | "NA";
+export type DayStatus = "PRESENT" | "LATE" | "ABSENT" | "OFF" | "NOT_YET" | "NA" | "LEAVE";
+
+/** Approved leave for one person, whole days from..to (IST dates). */
+export type LeaveInput = { uid: string; from: string; to: string; paid: boolean };
 
 export type SessionInput = {
   uid: string;
@@ -31,6 +34,8 @@ export type DayCell = {
   seconds: number;
   lateByMinutes: number;
   note: string;
+  /** On a LEAVE day: whether the leave is paid. */
+  leavePaid?: boolean;
 };
 
 export type EmployeeReport = {
@@ -39,6 +44,8 @@ export type EmployeeReport = {
   present: number; // on time plus late
   late: number;
   absent: number;
+  /** Days of approved leave on working days. */
+  leave: number;
   expectedDays: number;
   sessions: number;
   totalSeconds: number;

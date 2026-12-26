@@ -1,6 +1,6 @@
 import { istDateKey, istMinutesOfDay, secondsBetween, shiftDateKey } from "@/lib/time";
 import type { AttendanceSettings } from "@/modules/settings/types";
-import type { DayCell, EmployeeReport, Report, SessionInput, WorkerInput } from "./types";
+import type { DayCell, EmployeeReport, LeaveInput, Report, SessionInput, WorkerInput } from "./types";
 
 type Params = {
   from: string;
@@ -9,6 +9,7 @@ type Params = {
   sessions: SessionInput[];
   settings: AttendanceSettings;
   now: Date;
+  leaves?: LeaveInput[];
 };
 
 const dow = (key: string) => new Date(`${key}T00:00:00Z`).getUTCDay();
@@ -17,11 +18,12 @@ const dow = (key: string) => new Date(`${key}T00:00:00Z`).getUTCDay();
  * Pure function: turns raw sessions into per-employee, per-day attendance.
  *  - Present: at least one session that day. Late: first clock-in after start time plus grace,
  *    unless the day was forgiven or the person has flexible hours (never late, never absent).
+ *  - Leave: approved leave on a working day with no session. It is neither absent nor late.
  *  - Absent: no session on a working day (not a weekly off, after joining, before today).
  *  - Today without a session is "Not yet", never absent. Disabled employees are not marked absent,
  *    because the system does not record when they left.
  */
-export function buildReport({ from, to, workers, sessions, settings, now }: Params): Report {
+export function buildReport({ from, to, workers, sessions, settings, now, leaves = [] }: Params): Report {
   const todayKey = istDateKey(now);
   const days: string[] = [];
   for (let d = from; d <= to; d = shiftDateKey(d, 1)) days.push(d);
@@ -70,6 +72,8 @@ export function buildReport({ from, to, workers, sessions, settings, now }: Para
       if (date < worker.joiningDate || date > todayKey) return { date, status: "NA", ...empty } as DayCell;
       if (!worker.active || worker.flexible) return { date, status: "NA", ...empty } as DayCell;
       if (settings.weeklyOff.includes(dow(date))) return { date, status: "OFF", ...empty } as DayCell;
+      const leave = leaves.find((l) => l.uid === worker.uid && l.from <= date && date <= l.to);
+      if (leave) return { date, status: "LEAVE", ...empty, leavePaid: leave.paid } as DayCell;
       if (date === todayKey) return { date, status: "NOT_YET", ...empty } as DayCell;
       return { date, status: "ABSENT", ...empty } as DayCell;
     });
@@ -77,6 +81,7 @@ export function buildReport({ from, to, workers, sessions, settings, now }: Para
     const present = cells.filter((c) => c.status === "PRESENT" || c.status === "LATE").length;
     const late = cells.filter((c) => c.status === "LATE").length;
     const absent = cells.filter((c) => c.status === "ABSENT").length;
+    const leave = cells.filter((c) => c.status === "LEAVE").length;
     const onOffDay = cells.filter((c) => (c.status === "PRESENT" || c.status === "LATE") && settings.weeklyOff.includes(dow(c.date))).length;
     const totalSeconds = cells.reduce((s, c) => s + c.seconds, 0);
     return {
@@ -85,7 +90,8 @@ export function buildReport({ from, to, workers, sessions, settings, now }: Para
       present,
       late,
       absent,
-      expectedDays: present - onOffDay + absent,
+      leave,
+      expectedDays: present - onOffDay + absent + leave,
       sessions: cells.reduce((s, c) => s + c.sessions, 0),
       totalSeconds,
       avgSecondsPerPresentDay: present > 0 ? Math.round(totalSeconds / present) : 0,

@@ -9,10 +9,11 @@ const ADMIN_ITEMS: NavItem[] = [
   { href: "/admin/attendance", label: "Attendance", icon: "attendance" },
   { href: "/admin/reports", label: "Reports", icon: "reports" },
   { href: "/admin/payroll", label: "Payroll", icon: "payroll" },
+  { href: "/admin/requests", label: "Requests", icon: "requests", desktopOnly: true },
   { href: "/admin/settings", label: "Settings", icon: "settings" },
 ];
 // Administrator-only areas: HR does not get them.
-const ADMIN_ONLY = ["/admin/settings", "/admin/payroll"];
+const ADMIN_ONLY = ["/admin/settings", "/admin/requests"];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await requireStaffPage();

@@ -10,8 +10,9 @@ const FILL: Partial<Record<DayStatus, string>> = {
   LATE: "FFFEF3C7",
   ABSENT: "FFFEE2E2",
   OFF: "FFE2E8F0",
+  LEAVE: "FFDBEAFE",
 };
-const LETTER: Record<DayStatus, string> = { PRESENT: "P", LATE: "L", ABSENT: "A", OFF: "W", NOT_YET: "?", NA: "-" };
+const LETTER: Record<DayStatus, string> = { PRESENT: "P", LATE: "L", ABSENT: "A", OFF: "W", NOT_YET: "?", NA: "-", LEAVE: "LV" };
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 const solid = (argb: string): ExcelJS.Fill => ({ type: "pattern", pattern: "solid", fgColor: { argb } });
@@ -64,7 +65,7 @@ export async function reportToWorkbook(report: Report): Promise<Buffer> {
 
   // ---- Attendance grid ----
   const grid = wb.addWorksheet("Attendance grid", { views: [{ state: "frozen", xSplit: 2, ySplit: 3 }] });
-  grid.getCell("A1").value = "P = present   L = late   A = absent   W = week off   ? = not clocked in yet today   - = not applicable (before joining, future, or disabled)";
+  grid.getCell("A1").value = "P = present   L = late   A = absent   W = week off   LV = approved leave   ? = not clocked in yet today   - = not applicable (before joining, future, or disabled)";
   grid.getCell("A1").font = { color: { argb: "FF475569" } };
   const gh = grid.getRow(3);
   gh.values = ["Employee ID", "Name", ...report.days.map((d) => `${d.slice(8)}\n${weekday(d)}`), "Present", "Late", "Absent", "Hours"];

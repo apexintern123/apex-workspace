@@ -29,6 +29,7 @@ export type OverviewData = {
   working: number;
   completed: number;
   notClockedIn: number;
+  onLeave: number;
   secondsToday: number;
   workingNow: WorkingNowRow[];
   serverNow: string;

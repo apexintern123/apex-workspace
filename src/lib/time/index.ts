@@ -127,3 +127,8 @@ export function istMinutesOfDay(date: Date): number {
 export function daysInRange(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
 }
+
+/** "2026-12-21" to "21 Dec 2026". */
+export function formatDateKey(key: string): string {
+  return new Date(`${key}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}

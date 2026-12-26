@@ -13,11 +13,15 @@ export type PayrollRow = {
   /** Full days plus half days counted as 0.5. */
   payableDays: number;
   halfDays: number;
+  paidLeaveDays: number;
+  unpaidLeaveDays: number;
   lateSlots: number;
   overtimeSlots: number;
   earned: number;
   latePenalty: number;
   overtime: number;
+  /** Approved expense claims paid with this month. Not part of salary. */
+  reimbursement: number;
   net: number;
 };
 
@@ -30,9 +34,15 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
  *  - Late before that: 1% of one day's pay per started 30 minutes after the cutoff.
  *  - Last clock-out after 7:00 pm: +1% of one day's pay per full 30 minutes.
  *  - Flexible people are paid every working day from joining until today, with no penalty or overtime.
+ *  - Approved paid leave counts as a worked day; unpaid leave is not paid and not absent.
+ *  - Approved expense claims are added on top, as reimbursement, in the month they were approved.
  *  - Forgiven late days are on time. Work on weekly offs is not counted in this version.
  */
-export function computePayroll(report: Report, salaries: Map<string, number | null>): PayrollRow[] {
+export function computePayroll(
+  report: Report,
+  salaries: Map<string, number | null>,
+  reimbursements: Map<string, number> = new Map(),
+): PayrollRow[] {
   const off = report.settings.weeklyOff;
   const isOff = (d: string) => off.includes(new Date(`${d}T00:00:00Z`).getUTCDay());
   const workingDates = report.days.filter((d) => !isOff(d));
@@ -44,6 +54,8 @@ export function computePayroll(report: Report, salaries: Map<string, number | nu
     const salary = salaries.get(e.worker.uid) ?? null;
     let payable = 0;
     let halfDays = 0;
+    let paidLeaveDays = 0;
+    let unpaidLeaveDays = 0;
     let lateSlots = 0;
     let overtimeSlots = 0;
 
@@ -54,6 +66,13 @@ export function computePayroll(report: Report, salaries: Map<string, number | nu
       if (e.worker.flexible) {
         const eligible = e.worker.active ? cell.date >= e.worker.joiningDate && cell.date <= report.todayKey : worked;
         if (eligible) payable += 1;
+        continue;
+      }
+      if (cell.status === "LEAVE") {
+        if (cell.leavePaid) {
+          payable += 1;
+          paidLeaveDays += 1;
+        } else unpaidLeaveDays += 1;
         continue;
       }
       if (!worked || !cell.firstIn) continue;
@@ -87,12 +106,15 @@ export function computePayroll(report: Report, salaries: Map<string, number | nu
       workingDays,
       payableDays: payable,
       halfDays,
+      paidLeaveDays,
+      unpaidLeaveDays,
       lateSlots,
       overtimeSlots,
       earned,
       latePenalty,
       overtime,
-      net: round2(Math.max(0, earned - latePenalty + overtime)),
+      reimbursement: round2(reimbursements.get(e.worker.uid) ?? 0),
+      net: round2(Math.max(0, earned - latePenalty + overtime) + (reimbursements.get(e.worker.uid) ?? 0)),
     };
   });
 }

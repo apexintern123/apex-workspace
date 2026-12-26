@@ -2,20 +2,28 @@ import Link from "next/link";
 import { requireStaffPage } from "@/lib/auth/guards";
 import { getOverview } from "@/modules/attendance/server/admin";
 import { countOverview } from "@/modules/employees/server/service";
+import { countPendingExpenses } from "@/modules/expenses/server/service";
+import { countPendingLeaves } from "@/modules/leave/server/service";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { AutoRefresh } from "@/components/layout/AutoRefresh";
 import { card } from "@/components/ui/styles";
 import { formatDuration, formatIst, formatIstClock } from "@/lib/time";
 
 export default async function AdminPage() {
-  await requireStaffPage();
-  const [o, counts] = await Promise.all([getOverview(), countOverview()]);
+  const me = await requireStaffPage();
+  const [o, counts, expenseCount, leaveCount] = await Promise.all([
+    getOverview(),
+    countOverview(),
+    me.role === "admin" ? countPendingExpenses() : Promise.resolve(0),
+    me.role === "admin" ? countPendingLeaves() : Promise.resolve(0),
+  ]);
 
   const stats = [
     { label: "Employees & HR", value: String(o.totalEmployees) },
     { label: "Working now", value: String(o.working) },
     { label: "Completed today", value: String(o.completed) },
     { label: "Not clocked in", value: String(o.notClockedIn) },
+    { label: "On leave", value: String(o.onLeave) },
   ];
 
   return (
@@ -32,7 +40,19 @@ export default async function AdminPage() {
         </Link>
       )}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      {expenseCount + leaveCount > 0 && (
+        <Link href="/admin/requests" className="mb-4 flex min-h-11 items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
+          <span>
+            {[expenseCount > 0 && `${expenseCount} expense ${expenseCount === 1 ? "claim" : "claims"}`, leaveCount > 0 && `${leaveCount} leave ${leaveCount === 1 ? "request" : "requests"}`]
+              .filter(Boolean)
+              .join(" and ")}{" "}
+            waiting
+          </span>
+          <span aria-hidden>Review</span>
+        </Link>
+      )}
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
         {stats.map((s) => (
           <div key={s.label} className={`${card} p-4`}>
             <p className="text-sm text-slate-500">{s.label}</p>

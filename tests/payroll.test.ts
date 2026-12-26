@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildReport } from "@/modules/reports/compute";
 import { computePayroll } from "@/modules/payroll/compute";
-import type { SessionInput, WorkerInput } from "@/modules/reports/types";
+import type { LeaveInput, SessionInput, WorkerInput } from "@/modules/reports/types";
 import { DEFAULT_SETTINGS } from "@/modules/settings/types";
 
 // December 2026: 31 days, 4 Sundays (6, 13, 20, 27) -> 27 working days. "Today" is the 31st, so the month is complete.
@@ -17,9 +17,14 @@ const session = (day: string, inT: string, outT: string, over: Partial<SessionIn
   const clockOut = at(day, outT);
   return { uid: "u1", clockIn, clockOut, durationSeconds: Math.round((clockOut.getTime() - clockIn.getTime()) / 1000), edited: false, ...over };
 };
-const pay = (w: WorkerInput, sessions: SessionInput[], salary: number | null = SALARY) => {
-  const report = buildReport({ from: "2026-12-01", to: "2026-12-31", workers: [w], sessions, settings: DEFAULT_SETTINGS, now: NOW });
-  return computePayroll(report, new Map([[w.uid, salary]]))[0];
+const pay = (
+  w: WorkerInput,
+  sessions: SessionInput[],
+  salary: number | null = SALARY,
+  extra: { leaves?: LeaveInput[]; reimbursement?: number } = {},
+) => {
+  const report = buildReport({ from: "2026-12-01", to: "2026-12-31", workers: [w], sessions, settings: DEFAULT_SETTINGS, now: NOW, leaves: extra.leaves });
+  return computePayroll(report, new Map([[w.uid, salary]]), new Map([[w.uid, extra.reimbursement ?? 0]]))[0];
 };
 const everyWorkingDay = (inT: string, outT: string) =>
   Array.from({ length: 31 }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}`)
@@ -85,5 +90,54 @@ describe("payroll", () => {
     const r = pay(worker(), [session("2026-12-06", "09:30", "18:00")]); // a Sunday
     expect(r.payableDays).toBe(0);
     expect(pay(worker(), everyWorkingDay("09:30", "18:00"), null).net).toBe(0);
+  });
+});
+
+const dayOfMonth = (x: SessionInput) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", day: "numeric" }).format(x.clockIn));
+
+describe("leave and expenses in payroll", () => {
+  const days = everyWorkingDay("09:30", "18:00");
+
+  it("paid leave counts as a worked day, and is not absent", () => {
+    // Work every day except the 14th and 15th, which are paid leave
+    const sessions = days.filter((x) => ![14, 15].includes(dayOfMonth(x)));
+    const r = pay(worker(), sessions, SALARY, { leaves: [{ uid: "u1", from: "2026-12-14", to: "2026-12-15", paid: true }] });
+    expect(r.paidLeaveDays).toBe(2);
+    expect(r.payableDays).toBe(27);
+    expect(r.net).toBe(27_000);
+  });
+
+  it("unpaid leave is not paid but is not absent either", () => {
+    const sessions = days.filter((x) => dayOfMonth(x) !== 14);
+    const report = buildReport({
+      from: "2026-12-01", to: "2026-12-31", workers: [worker()], sessions, settings: DEFAULT_SETTINGS, now: NOW,
+      leaves: [{ uid: "u1", from: "2026-12-14", to: "2026-12-14", paid: false }],
+    });
+    const e = report.employees[0];
+    expect(e.absent).toBe(0);
+    expect(e.leave).toBe(1);
+    expect(computePayroll(report, new Map([["u1", SALARY]]))[0].net).toBe(26_000);
+  });
+
+  it("a day worked during leave is just present", () => {
+    const r = pay(worker(), [session("2026-12-14", "09:30", "18:00")], SALARY, { leaves: [{ uid: "u1", from: "2026-12-14", to: "2026-12-14", paid: false }] });
+    expect(r.payableDays).toBe(1);
+    expect(r.unpaidLeaveDays).toBe(0);
+  });
+
+  it("leave on a Sunday changes nothing", () => {
+    const r = pay(worker(), [], SALARY, { leaves: [{ uid: "u1", from: "2026-12-06", to: "2026-12-06", paid: true }] });
+    expect(r.paidLeaveDays).toBe(0);
+  });
+
+  it("approved expenses are added on top and are not salary", () => {
+    const r = pay(worker(), days, SALARY, { reimbursement: 450.5 });
+    expect(r.net).toBe(27_450.5);
+    expect(r.reimbursement).toBe(450.5);
+  });
+
+  it("expenses are paid even when attendance gave no salary", () => {
+    const r = pay(worker(), [], SALARY, { reimbursement: 300 });
+    expect(r.net).toBe(300);
   });
 });

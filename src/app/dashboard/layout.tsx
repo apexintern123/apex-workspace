@@ -6,6 +6,8 @@ import { ROLE_LABEL } from "@/types";
 const ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Today", icon: "attendance", exact: true },
   { href: "/dashboard/history", label: "History", icon: "reports" },
+  { href: "/dashboard/expenses", label: "Expenses", icon: "expenses" },
+  { href: "/dashboard/leave", label: "Leave", icon: "leave" },
   { href: "/dashboard/profile", label: "Profile", icon: "profile" },
 ];
 
