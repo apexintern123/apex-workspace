@@ -26,6 +26,21 @@ export async function requirePage(role: Role): Promise<Active> {
   redirect(homeFor(state));
 }
 
+/** For pages every signed-in person can open (any role). */
+export async function requireActivePage(): Promise<Active> {
+  const state = await getAccessState();
+  if (state.kind === "active") return state;
+  redirect(homeFor(state));
+}
+
+/** For API routes: any active, signed-in person. */
+export async function requireUserApi(): Promise<Active> {
+  const state = await getAccessState();
+  if (state.kind === "anonymous") throw new ApiError(401, "Please sign in.");
+  if (state.kind !== "active") throw new ApiError(403, "Not allowed.");
+  return state;
+}
+
 /** For pages in the admin area: administrators and HR. Admin-only pages use requirePage("admin"). */
 export async function requireStaffPage(): Promise<Active> {
   const state = await getAccessState();

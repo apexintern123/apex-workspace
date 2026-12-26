@@ -5,6 +5,8 @@ import { ApiError } from "@/lib/api/http";
 import { tsToIso } from "@/lib/firebase/serialize";
 import { istDateKey, shiftDateKey } from "@/lib/time";
 import type { CreateExpenseInput } from "@/lib/validation/expenses";
+import { notificationData } from "@/modules/notifications/server/data";
+import { formatInr, monthRange } from "@/modules/payroll/month";
 import type { ExpenseRow, ExpenseStatus } from "../types";
 
 const MAX_PENDING_PER_PERSON = 20;
@@ -111,6 +113,17 @@ export async function decideExpense(adminUid: string, id: string, decision: "app
       payrollMonth: approved ? istDateKey(new Date()).slice(0, 7) : null,
       updatedAt: FieldValue.serverTimestamp(),
     });
+    const month = istDateKey(new Date()).slice(0, 7);
+    tx.set(
+      db.collection("notifications").doc(),
+      notificationData(
+        String(x.uid ?? ""),
+        approved
+          ? `Your expense claim of ${formatInr(Number(x.amount))} was approved. It will be paid with the ${monthRange(month).label} payroll.`
+          : `Your expense claim of ${formatInr(Number(x.amount))} was rejected.${note ? ` Reason: ${note}` : ""}`,
+        "/dashboard/requests?tab=expense",
+      ),
+    );
     tx.set(db.collection("auditLogs").doc(), {
       action: approved ? "EXPENSE_APPROVED" : "EXPENSE_REJECTED",
       targetUid: String(x.uid ?? ""),

@@ -6,6 +6,8 @@ import { tsToIso } from "@/lib/firebase/serialize";
 import { daysInRange, istDateKey, shiftDateKey } from "@/lib/time";
 import type { CreateLeaveInput } from "@/lib/validation/leave";
 import type { LeaveInput } from "@/modules/reports/types";
+import { notificationData } from "@/modules/notifications/server/data";
+import { formatDateKey } from "@/lib/time";
 import type { LeaveRow, LeaveStatus } from "../types";
 
 const MAX_DAYS_PER_REQUEST = 31;
@@ -118,6 +120,15 @@ export async function decideLeave(adminUid: string, id: string, decision: "appro
       decisionNote: note ?? "",
       updatedAt: FieldValue.serverTimestamp(),
     });
+    const dates = x.from === x.to ? formatDateKey(String(x.from)) : `${formatDateKey(String(x.from))} to ${formatDateKey(String(x.to))}`;
+    tx.set(
+      db.collection("notifications").doc(),
+      notificationData(
+        String(x.uid ?? ""),
+        approved ? `Your leave for ${dates} was approved as ${paid ? "paid" : "unpaid"} leave.` : `Your leave for ${dates} was rejected.${note ? ` Reason: ${note}` : ""}`,
+        "/dashboard/requests?tab=leave",
+      ),
+    );
     tx.set(db.collection("auditLogs").doc(), {
       action: approved ? "LEAVE_APPROVED" : "LEAVE_REJECTED",
       targetUid: String(x.uid ?? ""),

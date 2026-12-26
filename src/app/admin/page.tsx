@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireStaffPage } from "@/lib/auth/guards";
 import { getOverview } from "@/modules/attendance/server/admin";
+import { getTodayState } from "@/modules/attendance/server/service";
 import { countOverview } from "@/modules/employees/server/service";
 import { countPendingExpenses } from "@/modules/expenses/server/service";
 import { countPendingLeaves } from "@/modules/leave/server/service";
@@ -11,11 +12,12 @@ import { formatDuration, formatIst, formatIstClock } from "@/lib/time";
 
 export default async function AdminPage() {
   const me = await requireStaffPage();
-  const [o, counts, expenseCount, leaveCount] = await Promise.all([
+  const [o, counts, expenseCount, leaveCount, mine] = await Promise.all([
     getOverview(),
     countOverview(),
     me.role === "admin" ? countPendingExpenses() : Promise.resolve(0),
     me.role === "admin" ? countPendingLeaves() : Promise.resolve(0),
+    me.role === "hr" ? getTodayState(me.uid) : Promise.resolve(null),
   ]);
 
   const stats = [
@@ -30,6 +32,13 @@ export default async function AdminPage() {
     <>
       <AutoRefresh seconds={60} />
       <PageHeader title="Overview" description={`Updated ${formatIstClock(new Date(o.serverNow))}. Refreshes every minute.`} />
+
+      {mine && (
+        <Link href="/dashboard" className="mb-4 flex min-h-14 items-center justify-between gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm font-medium text-brand-700">
+          <span>{mine.active ? `You are clocked in since ${formatIst(new Date(mine.active.clockInAt))}` : "You have not clocked in yet today"}</span>
+          <span aria-hidden>{mine.active ? "Clock out" : "Clock in"}</span>
+        </Link>
+      )}
 
       {counts.pendingRequests > 0 && (
         <Link href="/admin/employees" className="mb-4 flex min-h-11 items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
