@@ -3,6 +3,8 @@ import { requireStaffPage } from "@/lib/auth/guards";
 import { getOverview } from "@/modules/attendance/server/admin";
 import { getTodayState } from "@/modules/attendance/server/service";
 import { countOverview } from "@/modules/employees/server/service";
+import { countPendingAdvances } from "@/modules/advances/server/service";
+import { countAwaitingHr } from "@/modules/requests/server/review";
 import { countPendingExpenses } from "@/modules/expenses/server/service";
 import { countPendingLeaves } from "@/modules/leave/server/service";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -12,11 +14,13 @@ import { formatDuration, formatIst, formatIstClock } from "@/lib/time";
 
 export default async function AdminPage() {
   const me = await requireStaffPage();
-  const [o, counts, expenseCount, leaveCount, mine] = await Promise.all([
+  const [o, counts, expenseCount, leaveCount, advanceCount, toReview, mine] = await Promise.all([
     getOverview(),
     countOverview(),
     me.role === "admin" ? countPendingExpenses() : Promise.resolve(0),
     me.role === "admin" ? countPendingLeaves() : Promise.resolve(0),
+    me.role === "admin" ? countPendingAdvances() : Promise.resolve(0),
+    me.role === "hr" ? countAwaitingHr(me.uid) : Promise.resolve(0),
     me.role === "hr" ? getTodayState(me.uid) : Promise.resolve(null),
   ]);
 
@@ -49,12 +53,21 @@ export default async function AdminPage() {
         </Link>
       )}
 
-      {expenseCount + leaveCount > 0 && (
+      {toReview > 0 && (
         <Link href="/admin/requests" className="mb-4 flex min-h-11 items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
           <span>
-            {[expenseCount > 0 && `${expenseCount} expense ${expenseCount === 1 ? "claim" : "claims"}`, leaveCount > 0 && `${leaveCount} leave ${leaveCount === 1 ? "request" : "requests"}`]
+            {toReview} {toReview === 1 ? "request is" : "requests are"} waiting for your review
+          </span>
+          <span aria-hidden>Review</span>
+        </Link>
+      )}
+
+      {expenseCount + leaveCount + advanceCount > 0 && (
+        <Link href="/admin/requests" className="mb-4 flex min-h-11 items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
+          <span>
+            {[expenseCount > 0 && `${expenseCount} expense ${expenseCount === 1 ? "claim" : "claims"}`, leaveCount > 0 && `${leaveCount} leave ${leaveCount === 1 ? "request" : "requests"}`, advanceCount > 0 && `${advanceCount} salary ${advanceCount === 1 ? "advance" : "advances"}`]
               .filter(Boolean)
-              .join(" and ")}{" "}
+              .join(", ")}{" "}
             waiting
           </span>
           <span aria-hidden>Review</span>

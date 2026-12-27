@@ -21,10 +21,10 @@ const pay = (
   w: WorkerInput,
   sessions: SessionInput[],
   salary: number | null = SALARY,
-  extra: { leaves?: LeaveInput[]; reimbursement?: number } = {},
+  extra: { leaves?: LeaveInput[]; reimbursement?: number; advance?: number } = {},
 ) => {
   const report = buildReport({ from: "2026-12-01", to: "2026-12-31", workers: [w], sessions, settings: DEFAULT_SETTINGS, now: NOW, leaves: extra.leaves });
-  return computePayroll(report, new Map([[w.uid, salary]]), new Map([[w.uid, extra.reimbursement ?? 0]]))[0];
+  return computePayroll(report, new Map([[w.uid, salary]]), new Map([[w.uid, extra.reimbursement ?? 0]]), new Map([[w.uid, extra.advance ?? 0]]))[0];
 };
 const everyWorkingDay = (inT: string, outT: string) =>
   Array.from({ length: 31 }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}`)
@@ -138,6 +138,17 @@ describe("leave and expenses in payroll", () => {
 
   it("expenses are paid even when attendance gave no salary", () => {
     const r = pay(worker(), [], SALARY, { reimbursement: 300 });
+    expect(r.net).toBe(300);
+  });
+
+  it("a salary advance is cut from pay and shown separately", () => {
+    const r = pay(worker(), everyWorkingDay("09:30", "18:00"), SALARY, { advance: 5_000 });
+    expect(r.advance).toBe(5_000);
+    expect(r.net).toBe(22_000);
+  });
+
+  it("an advance never takes pay below zero and does not touch expenses", () => {
+    const r = pay(worker(), [], SALARY, { advance: 5_000, reimbursement: 300 });
     expect(r.net).toBe(300);
   });
 });

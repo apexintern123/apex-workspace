@@ -2,6 +2,8 @@ import "server-only";
 import { adminDb } from "@/lib/firebase/admin";
 import { tsToIso } from "@/lib/firebase/serialize";
 import { istDateKey } from "@/lib/time";
+import { countPendingAdvances } from "@/modules/advances/server/service";
+import { countAwaitingHr } from "@/modules/requests/server/review";
 import { countPendingExpenses } from "@/modules/expenses/server/service";
 import { countPendingLeaves } from "@/modules/leave/server/service";
 import type { Role } from "@/types";
@@ -18,18 +20,22 @@ export async function getWaiting({ uid, role }: Who): Promise<WaitingItem[]> {
   const out: WaitingItem[] = [];
 
   if (role === "admin") {
-    const [expenses, leaves, signIns] = await Promise.all([
+    const [expenses, leaves, advances, signIns] = await Promise.all([
       countPendingExpenses(),
       countPendingLeaves(),
+      countPendingAdvances(),
       db.collection("pendingRequests").count().get().then((s) => s.data().count),
     ]);
     if (signIns > 0) out.push({ text: `${plural(signIns, "person is", "people are")} waiting for sign-in approval`, href: "/admin/employees", count: signIns });
     if (expenses > 0) out.push({ text: `${plural(expenses, "expense claim", "expense claims")} waiting for approval`, href: "/admin/requests", count: expenses });
     if (leaves > 0) out.push({ text: `${plural(leaves, "leave request", "leave requests")} waiting for approval`, href: "/admin/requests", count: leaves });
+    if (advances > 0) out.push({ text: `${plural(advances, "salary advance", "salary advances")} waiting for approval`, href: "/admin/requests", count: advances });
   } else {
     if (role === "hr") {
       const signIns = (await db.collection("pendingRequests").count().get()).data().count;
       if (signIns > 0) out.push({ text: `${plural(signIns, "person is", "people are")} waiting for sign-in approval`, href: "/admin/employees", count: signIns });
+      const toReview = await countAwaitingHr(uid);
+      if (toReview > 0) out.push({ text: `${plural(toReview, "request is", "requests are")} waiting for your review`, href: "/admin/requests", count: toReview });
     }
     // Still clocked in from an earlier day: needs a correction.
     const active = await db.collection("activeSessions").doc(uid).get();

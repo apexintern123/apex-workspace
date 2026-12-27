@@ -19,6 +19,9 @@ export default async function EmployeePage(props: { params: Promise<{ uid: strin
   const employee = await getEmployee(params.uid);
   // HR works with employees. Administrator accounts are not part of her view.
   if (!employee || (me.role !== "admin" && employee.role === "admin")) notFound();
+  // Admins edit anyone (admins excepted for pay). HR edits others but not themselves.
+  const canEditDetails = me.role === "admin" || me.uid !== employee.uid;
+  const canEditPay = employee.role !== "admin" && (me.role === "admin" || me.uid !== employee.uid);
   const history = await listSessionsForAdmin(params.uid, 60);
   const active = employee.employmentStatus === "active";
 
@@ -52,10 +55,10 @@ export default async function EmployeePage(props: { params: Promise<{ uid: strin
       </dl>
 
       {me.role === "admin" && <RoleForm uid={employee.uid} role={employee.role} isSelf={me.uid === employee.uid} />}
-      {me.role === "admin" && employee.role !== "admin" && <FlexibleForm uid={employee.uid} flexible={employee.flexibleHours} />}
-      {me.role === "admin" && employee.role !== "admin" && <SalaryForm uid={employee.uid} monthlySalary={employee.monthlySalary} />}
+      {canEditPay && <FlexibleForm uid={employee.uid} flexible={employee.flexibleHours} />}
+      {canEditPay && <SalaryForm uid={employee.uid} monthlySalary={employee.monthlySalary} />}
 
-      {me.role === "admin" && (
+      {canEditDetails && (
         <details className="mb-8">
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-navy-900">Edit details</summary>
           <div className="mt-2">

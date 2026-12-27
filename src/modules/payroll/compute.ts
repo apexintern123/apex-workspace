@@ -22,6 +22,8 @@ export type PayrollRow = {
   overtime: number;
   /** Approved expense claims paid with this month. Not part of salary. */
   reimbursement: number;
+  /** Salary advance cut from this month. */
+  advance: number;
   net: number;
 };
 
@@ -36,12 +38,14 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
  *  - Flexible people are paid every working day from joining until today, with no penalty or overtime.
  *  - Approved paid leave counts as a worked day; unpaid leave is not paid and not absent.
  *  - Approved expense claims are added on top, as reimbursement, in the month they were approved.
+ *  - An approved salary advance is cut from the month after it was approved (it can take pay down to zero, not below).
  *  - Forgiven late days are on time. Work on weekly offs is not counted in this version.
  */
 export function computePayroll(
   report: Report,
   salaries: Map<string, number | null>,
   reimbursements: Map<string, number> = new Map(),
+  advances: Map<string, number> = new Map(),
 ): PayrollRow[] {
   const off = report.settings.weeklyOff;
   const isOff = (d: string) => off.includes(new Date(`${d}T00:00:00Z`).getUTCDay());
@@ -114,7 +118,8 @@ export function computePayroll(
       latePenalty,
       overtime,
       reimbursement: round2(reimbursements.get(e.worker.uid) ?? 0),
-      net: round2(Math.max(0, earned - latePenalty + overtime) + (reimbursements.get(e.worker.uid) ?? 0)),
+      advance: round2(advances.get(e.worker.uid) ?? 0),
+      net: round2(Math.max(0, earned - latePenalty + overtime - (advances.get(e.worker.uid) ?? 0)) + (reimbursements.get(e.worker.uid) ?? 0)),
     };
   });
 }

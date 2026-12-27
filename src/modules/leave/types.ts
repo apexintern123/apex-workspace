@@ -1,3 +1,5 @@
+import type { HrReview } from "@/modules/requests/types";
+
 export type LeaveStatus = "pending" | "approved" | "rejected" | "withdrawn";
 
 export type LeaveRow = {
@@ -15,4 +17,5 @@ export type LeaveRow = {
   createdAt: string | null;
   decidedAt: string | null;
   decisionNote: string;
+  hr: HrReview;
 };

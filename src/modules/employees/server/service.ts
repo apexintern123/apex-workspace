@@ -9,6 +9,17 @@ import type { ApproveInput, UpdateEmployeeInput } from "@/lib/validation/employe
 import { parseRole, type EmploymentStatus, type Role } from "@/types";
 import type { EmployeeDetail, EmployeeRow, PendingRow } from "../types";
 
+/**
+ * Admins can edit anyone. HR can edit employees and other HR, but not admins and not themselves
+ * (so nobody sets their own pay or hours).
+ */
+export async function assertCanEdit(actor: { uid: string; role: Role }, targetUid: string) {
+  if (actor.role === "admin") return;
+  if (targetUid === actor.uid) throw new ApiError(403, "Ask an admin to change your own details.");
+  const snap = await adminDb().collection("users").doc(targetUid).get();
+  if (!snap.exists || snap.data()?.role === "admin") throw new ApiError(404, "Employee not found.");
+}
+
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
 export async function listPending(): Promise<PendingRow[]> {

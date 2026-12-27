@@ -98,6 +98,8 @@ export default async function PayrollPage(props: { searchParams: Promise<{ month
                       <dd className="text-right text-emerald-700">{r.overtime > 0 ? `+ ${formatInr(r.overtime)}` : formatInr(0)}</dd>
                       <dt className="text-slate-500">Expenses approved</dt>
                       <dd className="text-right text-emerald-700">{r.reimbursement > 0 ? `+ ${formatInr(r.reimbursement)}` : formatInr(0)}</dd>
+                      <dt className="text-slate-500">Salary advance cut</dt>
+                      <dd className="text-right text-red-700">{r.advance > 0 ? `− ${formatInr(r.advance)}` : formatInr(0)}</dd>
                     </dl>
                   )}
                 </li>

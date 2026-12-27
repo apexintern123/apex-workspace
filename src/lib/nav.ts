@@ -44,6 +44,7 @@ export function navFor(role: Role): NavModel {
           items: [
             { href: "/admin/attendance", label: "Attendance", icon: "attendance" },
             { href: "/admin/reports", label: "Reports", icon: "reports" },
+            { href: "/admin/requests", label: "Approvals", icon: "approvals" },
             { href: "/admin/payroll", label: "Payroll", icon: "payroll" },
           ],
         },

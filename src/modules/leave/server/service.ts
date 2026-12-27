@@ -8,6 +8,8 @@ import type { CreateLeaveInput } from "@/lib/validation/leave";
 import type { LeaveInput } from "@/modules/reports/types";
 import { notificationData } from "@/modules/notifications/server/data";
 import { formatDateKey } from "@/lib/time";
+import { initialHrFields, readHr } from "@/modules/requests/server/review";
+import type { Role } from "@/types";
 import type { LeaveRow, LeaveStatus } from "../types";
 
 const MAX_DAYS_PER_REQUEST = 31;
@@ -32,6 +34,7 @@ function toRow(id: string, x: DocumentData): LeaveRow {
     createdAt: tsToIso(x.createdAt),
     decidedAt: tsToIso(x.decidedAt),
     decisionNote: String(x.decisionNote ?? ""),
+    hr: readHr(x),
   };
 }
 
@@ -63,6 +66,7 @@ export async function createLeave(uid: string, input: CreateLeaveInput) {
     to: input.to,
     reason: input.reason,
     status: "pending",
+    ...initialHrFields(user.data()?.role as Role),
     paid: null,
     createdAt: FieldValue.serverTimestamp(),
     updatedAt: FieldValue.serverTimestamp(),

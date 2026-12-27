@@ -27,10 +27,9 @@ describe("menus", () => {
     expect(all("admin")).toContain("/admin/settings");
   });
 
-  it("HR gets the team pages plus clock in and requests, but not settings or approvals", () => {
+  it("HR gets the team pages plus clock in and requests, and reviews approvals first, but has no settings", () => {
     const hr = all("hr");
-    for (const h of ["/admin", "/admin/employees", "/admin/payroll", "/dashboard", "/dashboard/requests"]) expect(hr).toContain(h);
+    for (const h of ["/admin", "/admin/employees", "/admin/payroll", "/dashboard", "/dashboard/requests", "/admin/requests"]) expect(hr).toContain(h);
     expect(hr).not.toContain("/admin/settings");
-    expect(hr).not.toContain("/admin/requests");
   });
 });

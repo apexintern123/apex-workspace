@@ -4,12 +4,29 @@ import { useState } from "react";
 import type { ExpenseRow } from "@/modules/expenses/types";
 import type { LeaveRow } from "@/modules/leave/types";
 import { ExpenseSection } from "./ExpenseSection";
+import { AdvanceSection } from "@/modules/advances/components/AdvanceSection";
+import type { AdvanceRow } from "@/modules/advances/types";
 import { LeaveSection } from "@/modules/leave/components/LeaveSection";
 
-type Tab = "expense" | "leave";
+type Tab = "expense" | "leave" | "advance";
+type Eligibility = { ok: boolean; reason: string; max: number };
 
 /** One place for everything a person asks the company for. */
-export function RequestsTabs({ initial, today, expenses, leaves }: { initial: Tab; today: string; expenses: ExpenseRow[]; leaves: LeaveRow[] }) {
+export function RequestsTabs({
+  initial,
+  today,
+  expenses,
+  leaves,
+  advances,
+  eligibility,
+}: {
+  initial: Tab;
+  today: string;
+  expenses: ExpenseRow[];
+  leaves: LeaveRow[];
+  advances: AdvanceRow[];
+  eligibility: Eligibility;
+}) {
   const [tab, setTab] = useState<Tab>(initial);
   const waiting = (rows: { status: string }[]) => rows.filter((r) => r.status === "pending").length;
   const seg = (t: Tab, label: string, n: number) => (
@@ -30,8 +47,11 @@ export function RequestsTabs({ initial, today, expenses, leaves }: { initial: Ta
       <div role="tablist" aria-label="Request type" className="mb-5 flex gap-1 rounded-xl bg-slate-100 p-1">
         {seg("expense", "Expense", waiting(expenses))}
         {seg("leave", "Leave", waiting(leaves))}
+        {seg("advance", "Advance", waiting(advances))}
       </div>
-      {tab === "expense" ? <ExpenseSection today={today} items={expenses} /> : <LeaveSection today={today} items={leaves} />}
+      {tab === "expense" && <ExpenseSection today={today} items={expenses} />}
+      {tab === "leave" && <LeaveSection today={today} items={leaves} />}
+      {tab === "advance" && <AdvanceSection items={advances} eligibility={eligibility} />}
     </div>
   );
 }

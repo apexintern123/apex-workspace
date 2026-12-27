@@ -21,9 +21,9 @@ export function GET(req: Request) {
     if (!rows) throw new ApiError(503, "Payroll could not be calculated. Try again in a few minutes.");
 
     const lines: (string | number)[][] = [
-      ["Employee ID", "Name", "Monthly salary", "Working days", "Payable days", "Paid leave days", "Unpaid leave days", "Late steps", "Late deduction", "Overtime steps", "Overtime pay", "Expenses reimbursed", "Net pay", "Notes"],
+      ["Employee ID", "Name", "Monthly salary", "Working days", "Payable days", "Paid leave days", "Unpaid leave days", "Late steps", "Late deduction", "Overtime steps", "Overtime pay", "Expenses reimbursed", "Advance cut", "Net pay", "Notes"],
       ...rows.map((r) => [
-        r.employeeId, r.name, r.salary ?? "", r.workingDays, r.payableDays, r.paidLeaveDays, r.unpaidLeaveDays, r.lateSlots, r.latePenalty, r.overtimeSlots, r.overtime, r.reimbursement, r.net,
+        r.employeeId, r.name, r.salary ?? "", r.workingDays, r.payableDays, r.paidLeaveDays, r.unpaidLeaveDays, r.lateSlots, r.latePenalty, r.overtimeSlots, r.overtime, r.reimbursement, r.advance, r.net,
         r.salary === null ? "Salary not set" : r.flexible ? "Flexible hours" : "",
       ]),
     ];

@@ -1,21 +1,36 @@
-import { requirePage } from "@/lib/auth/guards";
+import { requireStaffPage } from "@/lib/auth/guards";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { listPendingAdvances, listRecentDecidedAdvances } from "@/modules/advances/server/service";
 import { listPendingExpenses, listRecentDecidedExpenses } from "@/modules/expenses/server/service";
 import { listPendingLeaves, listRecentDecidedLeaves } from "@/modules/leave/server/service";
 import { RequestsManager } from "@/modules/requests/components/RequestsManager";
 
 export default async function RequestsPage() {
-  await requirePage("admin"); // administrators only
-  const [expenses, leaves, recentExpenses, recentLeaves] = await Promise.all([
+  const me = await requireStaffPage(); // HR reviews first; admins decide
+  const [expenses, leaves, advances, recentExpenses, recentLeaves, recentAdvances] = await Promise.all([
     listPendingExpenses(),
     listPendingLeaves(),
+    listPendingAdvances(),
     listRecentDecidedExpenses(),
     listRecentDecidedLeaves(),
+    listRecentDecidedAdvances(),
   ]);
   return (
     <>
-      <PageHeader title="Requests" description="Expense claims and leave requests from employees and HR." />
-      <RequestsManager expenses={expenses} leaves={leaves} recentExpenses={recentExpenses} recentLeaves={recentLeaves} />
+      <PageHeader
+        title="Approvals"
+        description={me.role === "hr" ? "Review requests first and tell the admin what you think. The admin decides." : "HR reviews each request first. You make the final decision."}
+      />
+      <RequestsManager
+        role={me.role === "hr" ? "hr" : "admin"}
+        myUid={me.uid}
+        expenses={expenses}
+        leaves={leaves}
+        advances={advances}
+        recentExpenses={recentExpenses}
+        recentLeaves={recentLeaves}
+        recentAdvances={recentAdvances}
+      />
     </>
   );
 }

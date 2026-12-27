@@ -1,3 +1,5 @@
+import type { HrReview } from "@/modules/requests/types";
+
 export type ExpenseStatus = "pending" | "approved" | "rejected" | "withdrawn";
 
 export type ExpenseRow = {
@@ -15,4 +17,5 @@ export type ExpenseRow = {
   decisionNote: string;
   /** "YYYY-MM": the payroll month an approved claim is paid with. */
   payrollMonth: string | null;
+  hr: HrReview;
 };

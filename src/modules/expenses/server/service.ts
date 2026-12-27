@@ -7,6 +7,8 @@ import { istDateKey, shiftDateKey } from "@/lib/time";
 import type { CreateExpenseInput } from "@/lib/validation/expenses";
 import { notificationData } from "@/modules/notifications/server/data";
 import { formatInr, monthRange } from "@/modules/payroll/month";
+import { initialHrFields, readHr } from "@/modules/requests/server/review";
+import type { Role } from "@/types";
 import type { ExpenseRow, ExpenseStatus } from "../types";
 
 const MAX_PENDING_PER_PERSON = 20;
@@ -28,6 +30,7 @@ function toRow(id: string, x: DocumentData): ExpenseRow {
     decidedAt: tsToIso(x.decidedAt),
     decisionNote: String(x.decisionNote ?? ""),
     payrollMonth: typeof x.payrollMonth === "string" ? x.payrollMonth : null,
+    hr: readHr(x),
   };
 }
 
@@ -55,6 +58,7 @@ export async function createExpense(uid: string, input: CreateExpenseInput) {
     category: input.category,
     note: input.note,
     status: "pending",
+    ...initialHrFields(user.data()?.role as Role),
     payrollMonth: null,
     createdAt: FieldValue.serverTimestamp(),
     updatedAt: FieldValue.serverTimestamp(),
