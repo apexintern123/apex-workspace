@@ -7,7 +7,6 @@ export type NavModel = { tabs: NavItem[]; more: NavGroup[] };
 
 /** One menu per role, the same on every screen, so nobody sees the menu change as they move around. */
 export function navFor(role: Role): NavModel {
-  const history: NavItem = { href: "/dashboard/history", label: "History", icon: "history" };
   const profile: NavItem = { href: "/dashboard/profile", label: "Profile", icon: "profile" };
 
   if (role === "admin") {
@@ -48,7 +47,7 @@ export function navFor(role: Role): NavModel {
             { href: "/admin/payroll", label: "Payroll", icon: "payroll" },
           ],
         },
-        { heading: "My work", items: [history, profile] },
+        { heading: "My work", items: [profile] },
       ],
     };
   }
@@ -56,8 +55,8 @@ export function navFor(role: Role): NavModel {
     tabs: [
       { href: "/dashboard", label: "Today", icon: "attendance", exact: true },
       { href: "/dashboard/requests", label: "Requests", icon: "expenses" },
-      history,
+      profile,
     ],
-    more: [{ items: [profile] }],
+    more: [],
   };
 }
