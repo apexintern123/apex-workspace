@@ -42,7 +42,9 @@ export async function advanceEligibility(uid: string): Promise<{ ok: boolean; re
   const today = istDateKey(new Date());
   const from = joining ? advanceEligibleFrom(joining) : null;
   const max = salary ? maxAdvance(salary) : 0;
-  if (!from || today < from) return { ok: false, reason: from ? `Advances open after 3 months with the company, from ${formatDateKey(from)}.` : "Your joining date is missing. Ask HR.", max, eligibleFrom: from };
+  // People already on the team when the rule started (flag set once, 2026-12-27) can ask right away.
+  const early = x.advanceOpenFromStart === true;
+  if (!early && (!from || today < from)) return { ok: false, reason: from ? `Advances open after 3 months with the company, from ${formatDateKey(from)}.` : "Your joining date is missing. Ask HR.", max, eligibleFrom: from };
   if (!salary) return { ok: false, reason: "Your salary isn't set yet. Ask an administrator.", max, eligibleFrom: from };
   const mine = (await col().where("uid", "==", uid).limit(200).get()).docs.map((d) => d.data());
   const thisMonth = today.slice(0, 7);

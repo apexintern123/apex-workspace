@@ -2,6 +2,7 @@
 export const ADVANCE_RULES = {
   /** Only people who have been with the company this many months can ask. */
   minMonthsOfService: 3,
+  // Exception: everyone on the team on 2026-12-27 has users/{uid}.advanceOpenFromStart = true and can ask now.
   /** The most one advance can be, as a multiple of the monthly salary. Not confirmed by the owner: change here. */
   maxSalaryMultiple: 1,
 } as const;
