@@ -1,7 +1,4 @@
-import Link from "next/link";
-import { CalendarOff, Receipt } from "lucide-react";
 import { requireEmployeePage } from "@/lib/auth/guards";
-import { btn } from "@/components/ui/styles";
 import { getTodayState, listSessions } from "@/modules/attendance/server/service";
 import { ClockPanel } from "@/modules/attendance/components/ClockPanel";
 import { AttendanceCalendar, type CalDay } from "@/modules/attendance/components/AttendanceCalendar";
@@ -39,14 +36,6 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
         completedSeconds={state.completedSeconds}
         serverNow={state.serverNow}
       />
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        <Link href="/dashboard/requests?tab=expense" className={btn.ghost}>
-          <Receipt className="h-4 w-4" aria-hidden /> Claim expense
-        </Link>
-        <Link href="/dashboard/requests?tab=leave" className={btn.ghost}>
-          <CalendarOff className="h-4 w-4" aria-hidden /> Ask for leave
-        </Link>
-      </div>
       <AttendanceCalendar
         key={month}
         label={range.label}
