@@ -9,6 +9,7 @@ export const STATUS_LABEL: Record<DayStatus, string> = {
   NOT_YET: "Not yet in",
   NA: "Not applicable",
   LEAVE: "On leave",
+  HOLIDAY: "Holiday",
 };
 
 const cell = (v: string | number) => {

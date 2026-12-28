@@ -43,6 +43,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
  *  - Flexible people are paid every working day from joining until today, with no penalty or overtime.
  *  - Approved paid leave counts as a worked day; unpaid leave is not paid and not absent.
  *  - Approved expense claims are added on top, as reimbursement, in the month they were approved.
+ *  - Company holidays are paid days (and still count in the working days, so a full month is the full salary).
  *  - Forgotten clock-out: the first of the month is a warning, each later one costs half a day (unless waived).
  *  - An approved salary advance is cut from the month after it was approved (it can take pay down to zero, not below).
  *  - Forgiven late days are on time. Work on weekly offs is not counted in this version.
@@ -69,7 +70,7 @@ export function computePayroll(
     let lateSlots = 0;
     let overtimeSlots = 0;
     // Forgotten clock-outs: not on weekly offs, and not for flexible-hours people.
-    const outcomes = e.worker.flexible ? new Map() : missedOutcomes(e.days.filter((c) => !isOff(c.date)));
+    const outcomes = e.worker.flexible ? new Map() : missedOutcomes(e.days.filter((c) => !isOff(c.date) && !c.holiday));
     const missedCount = outcomes.size;
     const missedPenalized = [...outcomes.values()].filter((o) => o === "cut").length;
 
@@ -80,6 +81,11 @@ export function computePayroll(
       if (e.worker.flexible) {
         const eligible = e.worker.active ? cell.date >= e.worker.joiningDate && cell.date <= report.todayKey : worked;
         if (eligible) payable += 1;
+        continue;
+      }
+      // A company holiday is a paid day. Anyone who works on it gets no late cut or overtime for it.
+      if (cell.status === "HOLIDAY" || (cell.holiday && worked)) {
+        payable += 1;
         continue;
       }
       if (cell.status === "LEAVE") {

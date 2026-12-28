@@ -2,6 +2,7 @@ import "server-only";
 import type { Timestamp } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase/admin";
 import { approvedLeavesInRange } from "@/modules/leave/server/service";
+import { holidaysInRange } from "@/modules/holidays/server/service";
 import { getSettings } from "@/modules/settings/server/service";
 import { buildReport } from "../compute";
 import type { Report, SessionInput, WorkerInput } from "../types";
@@ -18,11 +19,12 @@ export async function loadReport({ from, to, uid }: Params): Promise<Result> {
     let q = db.collection("attendance").where("dateKey", ">=", from).where("dateKey", "<=", to);
     if (uid) q = q.where("uid", "==", uid);
 
-    const [settings, usersSnap, sessionSnap, leaves] = await Promise.all([
+    const [settings, usersSnap, sessionSnap, leaves, holidays] = await Promise.all([
       getSettings(),
       db.collection("users").get(),
       q.limit(MAX_SESSIONS + 1).get(),
       approvedLeavesInRange(from, to, uid),
+      holidaysInRange(from, to),
     ]);
 
     const workers: WorkerInput[] = usersSnap.docs
@@ -55,7 +57,7 @@ export async function loadReport({ from, to, uid }: Params): Promise<Result> {
       };
     });
 
-    const report = buildReport({ from, to, workers, sessions, settings, now: new Date(), leaves });
+    const report = buildReport({ from, to, workers, sessions, settings, now: new Date(), leaves, holidays });
     return { report, truncated: sessionSnap.size > MAX_SESSIONS, indexMissing: false };
   } catch (e) {
     const err = e as { code?: number; message?: string };

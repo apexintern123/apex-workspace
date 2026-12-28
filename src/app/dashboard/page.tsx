@@ -37,6 +37,7 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
     sessions: c.sessions,
     lateByMinutes: c.lateByMinutes,
     leavePaid: c.leavePaid,
+    holiday: c.holiday,
     note: c.note,
     missedOutcome: outcomes.get(c.date),
     fixId: fix?.id,

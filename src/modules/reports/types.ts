@@ -1,6 +1,6 @@
 import type { AttendanceSettings } from "@/modules/settings/types";
 
-export type DayStatus = "PRESENT" | "LATE" | "ABSENT" | "OFF" | "NOT_YET" | "NA" | "LEAVE";
+export type DayStatus = "PRESENT" | "LATE" | "ABSENT" | "OFF" | "NOT_YET" | "NA" | "LEAVE" | "HOLIDAY";
 
 /** Approved leave for one person, whole days from..to (IST dates). */
 export type LeaveInput = { uid: string; from: string; to: string; paid: boolean };
@@ -43,6 +43,8 @@ export type DayCell = {
   /** A forgotten clock-out happened this day (it stays flagged after a correction). */
   missed?: boolean;
   waived?: boolean;
+  /** Company holiday name, when this date is one (even if someone worked, or it is a weekly off). */
+  holiday?: string;
 };
 
 export type EmployeeReport = {

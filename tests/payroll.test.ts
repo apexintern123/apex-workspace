@@ -21,9 +21,9 @@ const pay = (
   w: WorkerInput,
   sessions: SessionInput[],
   salary: number | null = SALARY,
-  extra: { leaves?: LeaveInput[]; reimbursement?: number; advance?: number } = {},
+  extra: { leaves?: LeaveInput[]; reimbursement?: number; advance?: number; holidays?: Map<string, string> } = {},
 ) => {
-  const report = buildReport({ from: "2026-12-01", to: "2026-12-31", workers: [w], sessions, settings: DEFAULT_SETTINGS, now: NOW, leaves: extra.leaves });
+  const report = buildReport({ from: "2026-12-01", to: "2026-12-31", workers: [w], sessions, settings: DEFAULT_SETTINGS, now: NOW, leaves: extra.leaves, holidays: extra.holidays });
   return computePayroll(report, new Map([[w.uid, salary]]), new Map([[w.uid, extra.reimbursement ?? 0]]), new Map([[w.uid, extra.advance ?? 0]]))[0];
 };
 const everyWorkingDay = (inT: string, outT: string) =>
@@ -193,6 +193,42 @@ describe("leave and expenses in payroll", () => {
     it("an old session left open also counts as missed, without a flag", () => {
       const open = (day: string): SessionInput => ({ uid: "u1", clockIn: at(day, "09:30"), clockOut: null, durationSeconds: null, edited: false });
       expect(pay(worker(), [open("2026-12-01"), open("2026-12-02")]).missedPenalized).toBe(1);
+    });
+  });
+
+  describe("company holidays", () => {
+    const xmas = new Map([["2026-12-25", "Christmas"]]); // a Friday
+    const allButXmas = () => everyWorkingDay("09:30", "18:00").filter((x) => x.clockIn.toISOString() !== at("2026-12-25", "09:30").toISOString());
+
+    it("a holiday is a paid day: full salary without working it, and not absent", () => {
+      const w = worker();
+      const withHoliday = pay(w, allButXmas(), SALARY, { holidays: xmas });
+      expect(withHoliday.net).toBe(27_000);
+      expect(pay(w, allButXmas()).net).toBe(26_000); // without the holiday it is just an absence
+    });
+
+    it("working on a holiday gives no late cut and no overtime, and no extra pay", () => {
+      const sessions = [...allButXmas(), session("2026-12-25", "12:00", "21:00")];
+      const r = pay(worker(), sessions, SALARY, { holidays: xmas });
+      expect(r.latePenalty).toBe(0);
+      expect(r.overtime).toBe(0);
+      expect(r.net).toBe(27_000);
+    });
+
+    it("leave on a holiday does not use up the leave", () => {
+      const noEve = allButXmas().filter((x) => x.clockIn.toISOString() !== at("2026-12-24", "09:30").toISOString());
+      const r = pay(worker(), noEve, SALARY, { holidays: xmas, leaves: [{ uid: "u1", from: "2026-12-24", to: "2026-12-25", paid: false }] });
+      expect(r.unpaidLeaveDays).toBe(1); // only the 24th; the 25th is the holiday
+    });
+
+    it("a holiday on a Sunday changes nothing", () => {
+      const r = pay(worker(), everyWorkingDay("09:30", "18:00"), SALARY, { holidays: new Map([["2026-12-06", "Test"]]) });
+      expect(r.net).toBe(27_000);
+    });
+
+    it("people who had not joined yet are not paid for earlier holidays", () => {
+      const r = pay(worker({ joiningDate: "2026-12-28" }), [], SALARY, { holidays: xmas });
+      expect(r.payableDays).toBe(0);
     });
   });
 });

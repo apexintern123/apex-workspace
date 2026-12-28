@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   BarChart3,
   Bell,
+  CalendarDays,
   CalendarOff,
   ClipboardCheck,
   Clock,
@@ -27,6 +28,7 @@ const ICONS: Record<string, LucideIcon> = {
   payroll: Wallet,
   expenses: Receipt,
   leave: CalendarOff,
+  holidays: CalendarDays,
   requests: Inbox,
   approvals: ClipboardCheck,
   history: History,

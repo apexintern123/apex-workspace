@@ -12,7 +12,7 @@ const FILL: Partial<Record<DayStatus, string>> = {
   OFF: "FFE2E8F0",
   LEAVE: "FFDBEAFE",
 };
-const LETTER: Record<DayStatus, string> = { PRESENT: "P", LATE: "L", ABSENT: "A", OFF: "W", NOT_YET: "?", NA: "-", LEAVE: "LV" };
+const LETTER: Record<DayStatus, string> = { PRESENT: "P", LATE: "L", ABSENT: "A", OFF: "W", NOT_YET: "?", NA: "-", LEAVE: "LV", HOLIDAY: "H" };
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 const solid = (argb: string): ExcelJS.Fill => ({ type: "pattern", pattern: "solid", fgColor: { argb } });

@@ -10,6 +10,8 @@ type Params = {
   settings: AttendanceSettings;
   now: Date;
   leaves?: LeaveInput[];
+  /** Company holidays: date -> name. Paid, never absent or late. */
+  holidays?: Map<string, string>;
 };
 
 const dow = (key: string) => new Date(`${key}T00:00:00Z`).getUTCDay();
@@ -23,7 +25,7 @@ const dow = (key: string) => new Date(`${key}T00:00:00Z`).getUTCDay();
  *  - Today without a session is "Not yet", never absent. Disabled employees are not marked absent,
  *    because the system does not record when they left.
  */
-export function buildReport({ from, to, workers, sessions, settings, now, leaves = [] }: Params): Report {
+export function buildReport({ from, to, workers, sessions, settings, now, leaves = [], holidays = new Map() }: Params): Report {
   const todayKey = istDateKey(now);
   const days: string[] = [];
   for (let d = from; d <= to; d = shiftDateKey(d, 1)) days.push(d);
@@ -70,12 +72,15 @@ export function buildReport({ from, to, workers, sessions, settings, now, leaves
           note: missed && !note ? "Forgot to clock out (fixed later)" : note,
           missed,
           waived,
+          holiday: holidays.get(date),
         } as DayCell;
       }
 
-      if (date < worker.joiningDate || date > todayKey) return { date, status: "NA", ...empty } as DayCell;
-      if (!worker.active || worker.flexible) return { date, status: "NA", ...empty } as DayCell;
-      if (settings.weeklyOff.includes(dow(date))) return { date, status: "OFF", ...empty } as DayCell;
+      const holiday = holidays.get(date);
+      if (date < worker.joiningDate || date > todayKey) return { date, status: "NA", ...empty, holiday } as DayCell;
+      if (!worker.active || worker.flexible) return { date, status: "NA", ...empty, holiday } as DayCell;
+      if (settings.weeklyOff.includes(dow(date))) return { date, status: "OFF", ...empty, holiday } as DayCell;
+      if (holiday) return { date, status: "HOLIDAY", ...empty, holiday } as DayCell;
       const leave = leaves.find((l) => l.uid === worker.uid && l.from <= date && date <= l.to);
       if (leave) return { date, status: "LEAVE", ...empty, leavePaid: leave.paid } as DayCell;
       if (date === todayKey) return { date, status: "NOT_YET", ...empty } as DayCell;
@@ -86,7 +91,8 @@ export function buildReport({ from, to, workers, sessions, settings, now, leaves
     const late = cells.filter((c) => c.status === "LATE").length;
     const absent = cells.filter((c) => c.status === "ABSENT").length;
     const leave = cells.filter((c) => c.status === "LEAVE").length;
-    const onOffDay = cells.filter((c) => (c.status === "PRESENT" || c.status === "LATE") && settings.weeklyOff.includes(dow(c.date))).length;
+    // Work on a weekly off or a holiday is extra, not part of the expected days.
+    const onOffDay = cells.filter((c) => (c.status === "PRESENT" || c.status === "LATE") && (settings.weeklyOff.includes(dow(c.date)) || c.holiday)).length;
     const totalSeconds = cells.reduce((s, c) => s + c.seconds, 0);
     return {
       worker,

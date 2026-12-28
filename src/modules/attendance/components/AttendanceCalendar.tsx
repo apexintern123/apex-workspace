@@ -9,7 +9,8 @@ import { formatDuration, formatIstTime } from "@/lib/time";
 
 export type CalDay = {
   date: string;
-  status: "PRESENT" | "LATE" | "ABSENT" | "OFF" | "NOT_YET" | "NA" | "LEAVE";
+  status: "PRESENT" | "LATE" | "ABSENT" | "OFF" | "NOT_YET" | "NA" | "LEAVE" | "HOLIDAY";
+  holiday?: string;
   firstIn: string | null;
   lastOut: string | null;
   seconds: number;
@@ -32,6 +33,7 @@ const DOT: Record<CalDay["status"], string> = {
   ABSENT: "bg-red-100 text-red-800",
   LEAVE: "bg-sky-100 text-sky-800",
   OFF: "bg-slate-100 text-slate-500",
+  HOLIDAY: "bg-violet-100 text-violet-800",
   NOT_YET: "bg-white text-slate-700",
   NA: "bg-white text-slate-300",
 };
@@ -40,10 +42,14 @@ const LABEL: Record<CalDay["status"], string> = {
   LATE: "Late",
   ABSENT: "Absent",
   LEAVE: "On leave",
+  HOLIDAY: "Holiday",
   OFF: "Day off",
   NOT_YET: "Not yet",
   NA: "Before you joined",
 };
+
+/** A company holiday colours the cell, unless the person worked or was absent on it. */
+const tone = (d: CalDay): CalDay["status"] => (d.holiday && ["NA", "OFF", "NOT_YET", "HOLIDAY"].includes(d.status) ? "HOLIDAY" : d.status);
 
 export function AttendanceCalendar({ label, prevHref, nextHref, todayKey, firstWeekday, days, indexMissing }: Props) {
   const initial = days.find((d) => d.date === todayKey)?.date ?? days[0]?.date ?? "";
@@ -118,9 +124,9 @@ export function AttendanceCalendar({ label, prevHref, nextHref, todayKey, firstW
                 key={d.date}
                 type="button"
                 onClick={() => setSelected(d.date)}
-                aria-label={`${d.date}: ${LABEL[d.status]}`}
+                aria-label={`${d.date}: ${d.holiday ?? LABEL[d.status]}`}
                 aria-pressed={selected === d.date}
-                className={`flex aspect-square min-h-11 items-center justify-center rounded-lg border text-sm font-medium ${DOT[d.status]} ${
+                className={`flex aspect-square min-h-11 items-center justify-center rounded-lg border text-sm font-medium ${DOT[tone(d)]} ${
                   selected === d.date ? "border-brand-600 ring-2 ring-brand-600" : d.date === todayKey ? "border-navy-900" : "border-transparent"
                 }`}
               >
@@ -130,7 +136,7 @@ export function AttendanceCalendar({ label, prevHref, nextHref, todayKey, firstW
           </div>
 
           <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
-            {(["PRESENT", "LATE", "ABSENT", "LEAVE", "OFF"] as const).map((s) => (
+            {(["PRESENT", "LATE", "ABSENT", "LEAVE", "HOLIDAY", "OFF"] as const).map((s) => (
               <li key={s} className="flex items-center gap-1.5">
                 <span className={`h-3 w-3 rounded ${DOT[s].split(" ")[0]}`} aria-hidden />
                 {LABEL[s]}
@@ -144,7 +150,8 @@ export function AttendanceCalendar({ label, prevHref, nextHref, todayKey, firstW
                 {new Date(`${day.date}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}
               </p>
               <p className="mt-1 text-slate-700">
-                {LABEL[day.status]}
+                {day.holiday ? `Holiday: ${day.holiday}` : LABEL[day.status]}
+                {day.holiday && day.firstIn && " (you worked)"}
                 {day.status === "LATE" && day.lateByMinutes > 0 && ` by ${day.lateByMinutes} min`}
                 {day.status === "LEAVE" && (day.leavePaid ? " (paid)" : " (unpaid)")}
               </p>
