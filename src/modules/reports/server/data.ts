@@ -50,6 +50,8 @@ export async function loadReport({ from, to, uid }: Params): Promise<Result> {
         durationSeconds: typeof x.durationSeconds === "number" ? x.durationSeconds : null,
         edited: x.edited === true || x.addedByAdmin === true,
         lateExcused: x.lateExcused === true,
+        missed: x.missedClockOut === true,
+        waived: x.penaltyWaived === true,
       };
     });
 

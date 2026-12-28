@@ -13,6 +13,10 @@ export type SessionInput = {
   edited: boolean;
   /** An admin forgave the late mark for this day. */
   lateExcused?: boolean;
+  /** Forgot to clock out: the session was closed without a clock-out, or fixed afterwards. */
+  missed?: boolean;
+  /** HR or an admin waived the penalty for this forgotten clock-out. */
+  waived?: boolean;
 };
 
 export type WorkerInput = {
@@ -36,6 +40,9 @@ export type DayCell = {
   note: string;
   /** On a LEAVE day: whether the leave is paid. */
   leavePaid?: boolean;
+  /** A forgotten clock-out happened this day (it stays flagged after a correction). */
+  missed?: boolean;
+  waived?: boolean;
 };
 
 export type EmployeeReport = {

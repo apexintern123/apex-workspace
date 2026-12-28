@@ -50,8 +50,10 @@ export function buildReport({ from, to, workers, sessions, settings, now, leaves
         for (const s of list) {
           if (s.clockOut && s.durationSeconds !== null) seconds += s.durationSeconds;
           else if (date === todayKey) seconds += secondsBetween(s.clockIn, now);
-          else note = "Open session, needs correction";
+          else note = "Forgot to clock out";
         }
+        const missed = list.some((s) => s.missed === true || (!s.clockOut && date < todayKey));
+        const waived = missed && list.filter((s) => s.missed === true || (!s.clockOut && date < todayKey)).every((s) => s.waived === true);
         if (list.some((s) => s.edited)) note = note ? `${note}; edited` : "Edited by admin";
         const firstIn = list[0].clockIn;
         const lastOut = [...list].reverse().find((s) => s.clockOut)?.clockOut ?? null;
@@ -65,7 +67,9 @@ export function buildReport({ from, to, workers, sessions, settings, now, leaves
           sessions: list.length,
           seconds,
           lateByMinutes: late ? istMinutesOfDay(firstIn) - startMinutes : 0,
-          note,
+          note: missed && !note ? "Forgot to clock out (fixed later)" : note,
+          missed,
+          waived,
         } as DayCell;
       }
 

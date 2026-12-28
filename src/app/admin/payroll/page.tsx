@@ -96,6 +96,11 @@ export default async function PayrollPage(props: { searchParams: Promise<{ month
                       <dd className="text-right text-red-700">{r.latePenalty > 0 ? `− ${formatInr(r.latePenalty)}` : formatInr(0)}</dd>
                       <dt className="text-slate-500">Overtime ({r.overtimeSlots} × {R.overtimePercent}%)</dt>
                       <dd className="text-right text-emerald-700">{r.overtime > 0 ? `+ ${formatInr(r.overtime)}` : formatInr(0)}</dd>
+                      <dt className="text-slate-500">
+                        Missed clock-out ({r.missedCount}
+                        {r.missedCount > 0 && r.missedPenalized === 0 ? ", warning only" : r.missedPenalized > 0 ? `, ${r.missedPenalized} cut` : ""})
+                      </dt>
+                      <dd className="text-right text-red-700">{r.missedPenalty > 0 ? `− ${formatInr(r.missedPenalty)}` : formatInr(0)}</dd>
                       <dt className="text-slate-500">Expenses approved</dt>
                       <dd className="text-right text-emerald-700">{r.reimbursement > 0 ? `+ ${formatInr(r.reimbursement)}` : formatInr(0)}</dd>
                       <dt className="text-slate-500">Salary advance cut</dt>
@@ -117,6 +122,9 @@ export default async function PayrollPage(props: { searchParams: Promise<{ month
               </li>
               <li>
                 Clock out after {clock12(R.overtimeAfterMinutes)}: {R.overtimePercent}% of one day&rsquo;s pay is added for every full {R.slotMinutes} minutes.
+              </li>
+              <li>
+                Forgot to clock out: the first time in a month is a warning only. Each later time costs {R.missedClockOutPenaltyDays} of a day&rsquo;s pay, unless HR waives it.
               </li>
               <li>Approved paid leave counts as a worked day. Unpaid leave is not paid.</li>
               <li>Approved expense claims are added on top, in the month they were approved. They are not salary.</li>

@@ -1,5 +1,6 @@
 import { istDateKey, istMinutesOfDay } from "@/lib/time";
 import type { Report } from "@/modules/reports/types";
+import { missedOutcomes } from "./missed";
 import { PAYROLL_RULES as R } from "./rules";
 
 export type PayrollRow = {
@@ -17,6 +18,10 @@ export type PayrollRow = {
   unpaidLeaveDays: number;
   lateSlots: number;
   overtimeSlots: number;
+  /** Forgotten clock-outs this month, how many were cut (after the free warning), and the amount. */
+  missedCount: number;
+  missedPenalized: number;
+  missedPenalty: number;
   earned: number;
   latePenalty: number;
   overtime: number;
@@ -38,6 +43,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
  *  - Flexible people are paid every working day from joining until today, with no penalty or overtime.
  *  - Approved paid leave counts as a worked day; unpaid leave is not paid and not absent.
  *  - Approved expense claims are added on top, as reimbursement, in the month they were approved.
+ *  - Forgotten clock-out: the first of the month is a warning, each later one costs half a day (unless waived).
  *  - An approved salary advance is cut from the month after it was approved (it can take pay down to zero, not below).
  *  - Forgiven late days are on time. Work on weekly offs is not counted in this version.
  */
@@ -62,6 +68,10 @@ export function computePayroll(
     let unpaidLeaveDays = 0;
     let lateSlots = 0;
     let overtimeSlots = 0;
+    // Forgotten clock-outs: not on weekly offs, and not for flexible-hours people.
+    const outcomes = e.worker.flexible ? new Map() : missedOutcomes(e.days.filter((c) => !isOff(c.date)));
+    const missedCount = outcomes.size;
+    const missedPenalized = [...outcomes.values()].filter((o) => o === "cut").length;
 
     for (const cell of e.days) {
       if (isOff(cell.date)) continue;
@@ -100,6 +110,7 @@ export function computePayroll(
     const earned = round2(dayRate * payable);
     const latePenalty = round2((dayRate * R.latePenaltyPercent * lateSlots) / 100);
     const overtime = round2((dayRate * R.overtimePercent * overtimeSlots) / 100);
+    const missedPenalty = round2(dayRate * R.missedClockOutPenaltyDays * missedPenalized);
     return {
       uid: e.worker.uid,
       name: e.worker.name,
@@ -114,12 +125,15 @@ export function computePayroll(
       unpaidLeaveDays,
       lateSlots,
       overtimeSlots,
+      missedCount,
+      missedPenalized,
+      missedPenalty,
       earned,
       latePenalty,
       overtime,
       reimbursement: round2(reimbursements.get(e.worker.uid) ?? 0),
       advance: round2(advances.get(e.worker.uid) ?? 0),
-      net: round2(Math.max(0, earned - latePenalty + overtime - (advances.get(e.worker.uid) ?? 0)) + (reimbursements.get(e.worker.uid) ?? 0)),
+      net: round2(Math.max(0, earned - latePenalty - missedPenalty + overtime - (advances.get(e.worker.uid) ?? 0)) + (reimbursements.get(e.worker.uid) ?? 0)),
     };
   });
 }

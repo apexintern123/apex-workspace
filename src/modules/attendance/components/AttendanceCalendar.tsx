@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { card } from "@/components/ui/styles";
+import { btn, card, input } from "@/components/ui/styles";
 import { formatDuration, formatIstTime } from "@/lib/time";
 
 export type CalDay = {
@@ -16,6 +17,11 @@ export type CalDay = {
   lateByMinutes: number;
   leavePaid?: boolean;
   note: string;
+  /** Forgot to clock out: warning, cut (half day) or waived. */
+  missedOutcome?: "warning" | "cut" | "waived";
+  /** The session to correct, when the person can still ask HR to fix it. */
+  fixId?: string;
+  fixPending?: boolean;
 };
 
 type Props = { label: string; prevHref: string | null; nextHref: string | null; todayKey: string; firstWeekday: number; days: CalDay[]; indexMissing?: boolean };
@@ -43,6 +49,33 @@ export function AttendanceCalendar({ label, prevHref, nextHref, todayKey, firstW
   const initial = days.find((d) => d.date === todayKey)?.date ?? days[0]?.date ?? "";
   const [selected, setSelected] = useState(initial);
   const day = days.find((d) => d.date === selected);
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [fixMsg, setFixMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function sendFix(e: React.FormEvent<HTMLFormElement>, attendanceId: string) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    setBusy(true);
+    setFixMsg(null);
+    try {
+      const res = await fetch("/api/corrections", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ attendanceId, clockOut: f.get("clockOut"), note: f.get("note") }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) setFixMsg({ ok: false, text: data.error ?? "Something went wrong. Try again." });
+      else {
+        setFixMsg({ ok: true, text: "Sent to HR." });
+        router.refresh();
+      }
+    } catch {
+      setFixMsg({ ok: false, text: "Network problem. Check your connection and try again." });
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const navBtn = "flex h-11 w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100";
   return (
@@ -130,6 +163,34 @@ export function AttendanceCalendar({ label, prevHref, nextHref, todayKey, firstW
                 </dl>
               )}
               {day.note && <p className="mt-2 text-xs text-slate-500">{day.note}</p>}
+              {day.missedOutcome && (
+                <p className={`mt-2 rounded-lg px-3 py-2 text-xs ${day.missedOutcome === "cut" ? "bg-red-50 text-red-800" : "bg-amber-50 text-amber-900"}`}>
+                  {day.missedOutcome === "warning" && "Forgot to clock out. This is your one warning this month. Next time half a day's pay is cut."}
+                  {day.missedOutcome === "cut" && "Forgot to clock out again this month, so half a day's pay is cut."}
+                  {day.missedOutcome === "waived" && "Forgot to clock out. HR waived the penalty."}
+                </p>
+              )}
+              {day.fixId && !day.fixPending && (
+                <form onSubmit={(e) => sendFix(e, day.fixId!)} className="mt-3 grid gap-2">
+                  <label className="text-xs text-slate-600">
+                    When did you leave? (IST)
+                    <input type="time" name="clockOut" required className={`${input} mt-1`} />
+                  </label>
+                  <label className="text-xs text-slate-600">
+                    Note for HR
+                    <input name="note" required minLength={3} maxLength={300} placeholder="e.g. Left at 6:30, forgot to tap" className={`${input} mt-1`} />
+                  </label>
+                  <button type="submit" disabled={busy} className={btn.primary}>
+                    Ask HR to correct it
+                  </button>
+                  {fixMsg && (
+                    <p role={fixMsg.ok ? "status" : "alert"} className={`text-xs ${fixMsg.ok ? "text-emerald-700" : "text-red-700"}`}>
+                      {fixMsg.text}
+                    </p>
+                  )}
+                </form>
+              )}
+              {day.fixPending && <p className="mt-2 text-xs text-slate-600">Your correction is with HR.</p>}
             </div>
           )}
         </>

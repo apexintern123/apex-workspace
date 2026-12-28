@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { btn, card, input } from "@/components/ui/styles";
 import { StatusChip } from "@/components/ui/StatusChip";
-import { formatDateKey } from "@/lib/time";
+import { formatDateKey, formatIstTime } from "@/lib/time";
+import type { CorrectionRow } from "@/modules/corrections/types";
 import type { AdvanceRow } from "@/modules/advances/types";
 import type { ExpenseRow } from "@/modules/expenses/types";
 import type { LeaveRow } from "@/modules/leave/types";
@@ -18,6 +19,7 @@ type Props = {
   expenses: ExpenseRow[];
   leaves: LeaveRow[];
   advances: AdvanceRow[];
+  corrections: CorrectionRow[];
   recentExpenses: ExpenseRow[];
   recentLeaves: LeaveRow[];
   recentAdvances: AdvanceRow[];
@@ -39,7 +41,7 @@ function HrLine({ hr, role }: { hr: HrReview; role: "admin" | "hr" }) {
   );
 }
 
-export function RequestsManager({ role, myUid, expenses, leaves, advances, recentExpenses, recentLeaves, recentAdvances }: Props) {
+export function RequestsManager({ role, myUid, expenses, leaves, advances, corrections, recentExpenses, recentLeaves, recentAdvances }: Props) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -129,6 +131,48 @@ export function RequestsManager({ role, myUid, expenses, leaves, advances, recen
         <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {error}
         </p>
+      )}
+
+      <h2 className="mb-3 text-sm font-semibold text-navy-900">Clock-out corrections waiting ({corrections.length})</h2>
+      {corrections.length === 0 ? (
+        empty
+      ) : (
+        <ul className={`${card} mb-8 divide-y divide-slate-200`}>
+          {corrections.map((x) => (
+            <li key={x.id} className="px-4 py-4">
+              {head(x)}
+              <p className="text-sm text-slate-500">
+                {formatDateKey(x.dateKey)} · clocked in {formatIstTime(new Date(x.clockIn))}, says they left at {formatIstTime(new Date(x.clockOut))}
+              </p>
+              <p className="mt-1 break-words text-sm text-slate-700">{x.note}</p>
+              <input
+                value={notes[x.id] ?? ""}
+                onChange={(e) => setNotes({ ...notes, [x.id]: e.target.value })}
+                maxLength={300}
+                placeholder="Note (needed to reject or waive)"
+                aria-label="Note"
+                className={`${input} mt-2`}
+              />
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <button type="button" disabled={busy === x.id} onClick={() => post(`/api/admin/corrections/${x.id}/decide`, { decision: "approve", note: notes[x.id] ?? "" }, x.id)} className={btn.primary}>
+                  {spin(x.id)} Approve
+                </button>
+                <button type="button" disabled={busy === x.id} onClick={() => post(`/api/admin/corrections/${x.id}/decide`, { decision: "reject", note: notes[x.id] ?? "" }, x.id)} className={btn.ghost}>
+                  Reject
+                </button>
+              </div>
+              <button
+                type="button"
+                disabled={busy === x.id}
+                onClick={() => post(`/api/admin/corrections/${x.id}/decide`, { decision: "approve", waive: true, note: notes[x.id] ?? "" }, x.id)}
+                className={`${btn.ghost} mt-2 w-full`}
+              >
+                Approve and waive the penalty
+              </button>
+              <p className="mt-2 text-xs text-slate-500">Approving fixes the clock-out time. The miss still counts toward the monthly warning unless you waive it.</p>
+            </li>
+          ))}
+        </ul>
       )}
 
       <h2 className="mb-3 text-sm font-semibold text-navy-900">Expense claims waiting ({expenses.length})</h2>

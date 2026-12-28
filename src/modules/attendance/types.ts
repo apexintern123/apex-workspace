@@ -14,6 +14,8 @@ export type AdminSessionRow = SessionRow & {
   employeeId: string;
   name: string;
   edited: boolean;
+  missed: boolean;
+  waived: boolean;
 };
 
 export type WorkingNowRow = {

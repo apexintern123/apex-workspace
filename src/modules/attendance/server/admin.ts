@@ -19,6 +19,8 @@ function toAdminRow(id: string, x: DocumentData): AdminSessionRow {
     employeeId: String(x.employeeId ?? ""),
     name: String(x.employeeNameSnapshot ?? ""),
     edited: x.edited === true || x.addedByAdmin === true,
+    missed: x.missedClockOut === true,
+    waived: x.penaltyWaived === true,
   };
 }
 
@@ -179,6 +181,8 @@ export async function editSession(adminUid: string, id: string, input: EditSessi
     const cur = snap.data() ?? {};
     const uid = String(cur.uid);
     const isOpen = cur.status === "WORKING";
+    // Fixing a forgotten clock-out by hand: the miss stays on record (HR can waive the penalty).
+    const wasMissed = cur.missedClockOut === true || (cur.status !== "COMPLETED" && String(cur.dateKey) < istDateKey(now));
 
     const { start, end } = parseTimes(input.clockIn, input.clockOut, now);
     if (!isOpen && !end) throw new ApiError(400, "A completed session needs a clock-out time.");
@@ -199,6 +203,7 @@ export async function editSession(adminUid: string, id: string, input: EditSessi
     tx.update(ref, {
       ...next,
       edited: true,
+      ...(wasMissed ? { missedClockOut: true } : {}),
       lastEditedBy: adminUid,
       updatedAt: FieldValue.serverTimestamp(),
     });

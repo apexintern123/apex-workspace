@@ -1,13 +1,15 @@
 import { requireStaffPage } from "@/lib/auth/guards";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { listPendingAdvances, listRecentDecidedAdvances } from "@/modules/advances/server/service";
+import { listPendingCorrections } from "@/modules/corrections/server/service";
 import { listPendingExpenses, listRecentDecidedExpenses } from "@/modules/expenses/server/service";
 import { listPendingLeaves, listRecentDecidedLeaves } from "@/modules/leave/server/service";
 import { RequestsManager } from "@/modules/requests/components/RequestsManager";
 
 export default async function RequestsPage() {
   const me = await requireStaffPage(); // HR reviews first; admins decide
-  const [expenses, leaves, advances, recentExpenses, recentLeaves, recentAdvances] = await Promise.all([
+  const [corrections, expenses, leaves, advances, recentExpenses, recentLeaves, recentAdvances] = await Promise.all([
+    listPendingCorrections({ uid: me.uid, role: me.role }),
     listPendingExpenses(),
     listPendingLeaves(),
     listPendingAdvances(),
@@ -27,6 +29,7 @@ export default async function RequestsPage() {
         expenses={expenses}
         leaves={leaves}
         advances={advances}
+        corrections={corrections}
         recentExpenses={recentExpenses}
         recentLeaves={recentLeaves}
         recentAdvances={recentAdvances}

@@ -16,6 +16,23 @@ export function AdminSessionList({ rows, showEmployee }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  async function waive(row: AdminSessionRow) {
+    const reason = window.prompt("Reason for waiving the missed clock-out penalty:");
+    if (!reason || reason.trim().length < 3) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/attendance/${row.id}/waive`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) setError(data.error ?? "Could not waive. Try again.");
+      else router.refresh();
+    } catch {
+      setError("Network problem. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function save(row: AdminSessionRow, form: FormData) {
     setBusy(true);
     setError(null);
@@ -72,6 +89,7 @@ export function AdminSessionList({ rows, showEmployee }: Props) {
                 ) : (
                   <p className="text-sm font-semibold text-navy-900">{formatDuration(r.durationSeconds ?? 0)}</p>
                 )}
+                {r.missed && <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">{r.waived ? "Missed, waived" : "Missed clock-out"}</span>}
                 {r.edited && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">Edited</span>}
               </div>
             </div>
@@ -127,6 +145,11 @@ export function AdminSessionList({ rows, showEmployee }: Props) {
                 className={`${btn.ghost} mt-3 w-full sm:w-auto`}
               >
                 <Pencil className="h-4 w-4" aria-hidden /> Correct this record
+              </button>
+            )}
+            {editing !== r.id && r.missed && !r.waived && (
+              <button type="button" disabled={busy} onClick={() => waive(r)} className={`${btn.ghost} mt-2 w-full sm:ml-2 sm:w-auto`}>
+                Waive penalty
               </button>
             )}
           </li>

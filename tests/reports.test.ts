@@ -90,7 +90,7 @@ describe("buildReport", () => {
     const r = run([worker()], [session("2026-12-14", "09:00", null)]);
     const day = r.employees[0].days[0];
     expect(day.seconds).toBe(0);
-    expect(day.note).toMatch(/needs correction/i);
+    expect(day.note).toMatch(/forgot to clock out/i);
   });
 
   it("flags edited sessions", () => {

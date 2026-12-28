@@ -151,4 +151,48 @@ describe("leave and expenses in payroll", () => {
     const r = pay(worker(), [], SALARY, { advance: 5_000, reimbursement: 300 });
     expect(r.net).toBe(300);
   });
+
+  describe("forgotten clock-outs", () => {
+    // A forgotten clock-out has a clock-in but no clock-out, flagged as missed.
+    const missed = (day: string, over: Partial<SessionInput> = {}): SessionInput => ({
+      uid: "u1", clockIn: at(day, "09:30"), clockOut: null, durationSeconds: null, edited: false, missed: true, ...over,
+    });
+
+    it("the first one in a month is only a warning", () => {
+      const r = pay(worker(), [missed("2026-12-01")]);
+      expect(r.missedCount).toBe(1);
+      expect(r.missedPenalized).toBe(0);
+      expect(r.net).toBe(1_000);
+    });
+
+    it("the second and later ones cost half a day each", () => {
+      const r = pay(worker(), [missed("2026-12-01"), missed("2026-12-02"), missed("2026-12-03")]);
+      expect(r.missedCount).toBe(3);
+      expect(r.missedPenalized).toBe(2);
+      expect(r.missedPenalty).toBe(1_000);
+      expect(r.net).toBe(3_000 - 1_000);
+    });
+
+    it("a waived one costs nothing but still uses up the count", () => {
+      const r = pay(worker(), [missed("2026-12-01"), missed("2026-12-02", { waived: true }), missed("2026-12-03")]);
+      expect(r.missedPenalized).toBe(1);
+      expect(r.missedPenalty).toBe(500);
+    });
+
+    it("a corrected one keeps its flag, so the penalty stays", () => {
+      const fixed = (day: string) => session(day, "09:30", "18:00", { missed: true });
+      const r = pay(worker(), [fixed("2026-12-01"), fixed("2026-12-02")]);
+      expect(r.missedPenalized).toBe(1);
+    });
+
+    it("flexible people and Sundays are exempt", () => {
+      expect(pay(worker({ flexible: true }), [missed("2026-12-01"), missed("2026-12-02")]).missedPenalty).toBe(0);
+      expect(pay(worker(), [missed("2026-12-01"), missed("2026-12-06")]).missedPenalty).toBe(0);
+    });
+
+    it("an old session left open also counts as missed, without a flag", () => {
+      const open = (day: string): SessionInput => ({ uid: "u1", clockIn: at(day, "09:30"), clockOut: null, durationSeconds: null, edited: false });
+      expect(pay(worker(), [open("2026-12-01"), open("2026-12-02")]).missedPenalized).toBe(1);
+    });
+  });
 });

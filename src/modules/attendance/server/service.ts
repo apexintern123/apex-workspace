@@ -21,11 +21,48 @@ export function toRow(id: string, x: DocumentData): SessionRow {
 }
 
 /**
+ * A session left open from an earlier day is a forgotten clock-out. It is closed here with no clock-out time
+ * (nobody knows when they left), flagged, and the person can ask HR to correct it.
+ * Runs when someone opens the app, clocks in or clocks out, so no scheduled job is needed.
+ */
+export async function settleStaleSession(uid: string): Promise<boolean> {
+  const db = adminDb();
+  const today = istDateKey(new Date());
+  const activeRef = db.collection("activeSessions").doc(uid);
+  const peek = await activeRef.get();
+  const since = peek.data()?.clockInAt?.toDate?.() as Date | undefined;
+  if (!peek.exists || !since || istDateKey(since) >= today) return false;
+
+  return db.runTransaction(async (tx) => {
+    const active = await tx.get(activeRef);
+    if (!active.exists) return false;
+    const attendanceRef = db.collection("attendance").doc(String(active.data()?.attendanceId));
+    const attendance = await tx.get(attendanceRef);
+    tx.delete(activeRef);
+    if (attendance.exists && attendance.data()?.uid === uid && attendance.data()?.status === "WORKING") {
+      tx.update(attendanceRef, { status: "INCOMPLETE", missedClockOut: true, updatedAt: FieldValue.serverTimestamp() });
+      tx.set(db.collection("attendanceEvents").doc(), {
+        attendanceId: attendanceRef.id,
+        employeeId: String(attendance.data()?.employeeId ?? ""),
+        eventType: "MISSED_CLOCK_OUT",
+        oldValue: { status: "WORKING" },
+        newValue: { status: "INCOMPLETE" },
+        performedBy: "system",
+        reason: "Still clocked in from an earlier day",
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    }
+    return true;
+  });
+}
+
+/**
  * Clock in. The timestamp comes from the server clock, never the browser.
  * A transaction on activeSessions/{uid} guarantees one open session per employee,
  * even if two requests arrive at the same instant.
  */
 export async function clockIn(worker: Worker) {
+  await settleStaleSession(worker.uid);
   const db = adminDb();
   const now = new Date();
   const activeRef = db.collection("activeSessions").doc(worker.uid);
@@ -64,6 +101,7 @@ export async function clockIn(worker: Worker) {
 
 /** Clock out. Duration is the difference between two server-side timestamps. */
 export async function clockOut(worker: Worker) {
+  await settleStaleSession(worker.uid);
   const db = adminDb();
   const now = new Date();
   const activeRef = db.collection("activeSessions").doc(worker.uid);
@@ -104,6 +142,7 @@ export async function clockOut(worker: Worker) {
 
 /** Open session (if any), seconds already completed today, and the server's current time. */
 export async function getTodayState(uid: string) {
+  await settleStaleSession(uid);
   const db = adminDb();
   const now = new Date();
 

@@ -3,6 +3,8 @@ import { getTodayState, listSessions } from "@/modules/attendance/server/service
 import { ClockPanel } from "@/modules/attendance/components/ClockPanel";
 import { AttendanceCalendar, type CalDay } from "@/modules/attendance/components/AttendanceCalendar";
 import { monthRange, MONTH_RE } from "@/modules/payroll/month";
+import { listMissedToFix, listMyCorrections } from "@/modules/corrections/server/service";
+import { missedOutcomes } from "@/modules/payroll/missed";
 import { loadReport } from "@/modules/reports/server/data";
 import { istDateKey } from "@/lib/time";
 import { SessionList } from "@/modules/attendance/components/SessionList";
@@ -14,9 +16,19 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
   const thisMonth = todayKey.slice(0, 7);
   const month = monthParam && MONTH_RE.test(monthParam) && monthParam <= thisMonth ? monthParam : thisMonth;
   const range = monthRange(month);
-  const [state, recent, cal] = await Promise.all([getTodayState(user.uid), listSessions(user.uid, 7), loadReport({ from: range.from, to: range.to, uid: user.uid })]);
+  const state = await getTodayState(user.uid); // also closes a forgotten clock-out from an earlier day
+  const [recent, cal, missedToFix, myCorrections] = await Promise.all([
+    listSessions(user.uid, 7),
+    loadReport({ from: range.from, to: range.to, uid: user.uid }),
+    listMissedToFix(user.uid),
+    listMyCorrections(user.uid),
+  ]);
   const mine = cal.report?.employees[0];
-  const days: CalDay[] = (mine?.days ?? []).map((c) => ({
+  const outcomes = missedOutcomes(mine?.days ?? []);
+  const pendingFix = new Set(myCorrections.filter((c) => c.status === "pending").map((c) => c.attendanceId));
+  const days: CalDay[] = (mine?.days ?? []).map((c) => {
+    const fix = missedToFix.find((m) => m.dateKey === c.date);
+    return {
     date: c.date,
     status: c.status,
     firstIn: c.firstIn ? c.firstIn.toISOString() : null,
@@ -26,7 +38,11 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
     lateByMinutes: c.lateByMinutes,
     leavePaid: c.leavePaid,
     note: c.note,
-  }));
+    missedOutcome: outcomes.get(c.date),
+    fixId: fix?.id,
+    fixPending: fix ? pendingFix.has(fix.id) : false,
+  };
+  });
 
   return (
     <div className="mx-auto max-w-xl">

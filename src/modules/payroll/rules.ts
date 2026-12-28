@@ -13,4 +13,8 @@ export const PAYROLL_RULES = {
   overtimeAfterMinutes: 19 * 60,
   /** Percent of ONE DAY'S PAY added per full overtime block. */
   overtimePercent: 1,
+  /** Forgotten clock-outs per month that only get a warning (the first one). */
+  missedClockOutFreePerMonth: 1,
+  /** Days of pay cut for each forgotten clock-out after the free ones (owner: half a day). */
+  missedClockOutPenaltyDays: 0.5,
 } as const;

@@ -3,6 +3,7 @@ import { adminDb } from "@/lib/firebase/admin";
 import { tsToIso } from "@/lib/firebase/serialize";
 import { istDateKey } from "@/lib/time";
 import { countPendingAdvances } from "@/modules/advances/server/service";
+import { countPendingCorrections } from "@/modules/corrections/server/service";
 import { countAwaitingHr } from "@/modules/requests/server/review";
 import { countPendingExpenses } from "@/modules/expenses/server/service";
 import { countPendingLeaves } from "@/modules/leave/server/service";
@@ -29,11 +30,15 @@ export async function getWaiting({ uid, role }: Who): Promise<WaitingItem[]> {
     if (signIns > 0) out.push({ text: `${plural(signIns, "person is", "people are")} waiting for sign-in approval`, href: "/admin/employees", count: signIns });
     if (expenses > 0) out.push({ text: `${plural(expenses, "expense claim", "expense claims")} waiting for approval`, href: "/admin/requests", count: expenses });
     if (leaves > 0) out.push({ text: `${plural(leaves, "leave request", "leave requests")} waiting for approval`, href: "/admin/requests", count: leaves });
+    const fixes = await countPendingCorrections({ uid, role });
+    if (fixes > 0) out.push({ text: `${plural(fixes, "clock-out correction", "clock-out corrections")} waiting`, href: "/admin/requests", count: fixes });
     if (advances > 0) out.push({ text: `${plural(advances, "salary advance", "salary advances")} waiting for approval`, href: "/admin/requests", count: advances });
   } else {
     if (role === "hr") {
       const signIns = (await db.collection("pendingRequests").count().get()).data().count;
       if (signIns > 0) out.push({ text: `${plural(signIns, "person is", "people are")} waiting for sign-in approval`, href: "/admin/employees", count: signIns });
+      const fixes = await countPendingCorrections({ uid, role });
+      if (fixes > 0) out.push({ text: `${plural(fixes, "clock-out correction", "clock-out corrections")} waiting for you`, href: "/admin/requests", count: fixes });
       const toReview = await countAwaitingHr(uid);
       if (toReview > 0) out.push({ text: `${plural(toReview, "request is", "requests are")} waiting for your review`, href: "/admin/requests", count: toReview });
     }
