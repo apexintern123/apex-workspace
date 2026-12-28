@@ -6,6 +6,7 @@ import { btn, card } from "@/components/ui/styles";
 import { istDateKey } from "@/lib/time";
 import { clock12, formatInr, MONTH_RE, monthRange } from "@/modules/payroll/month";
 import { PAYROLL_RULES as R } from "@/modules/payroll/rules";
+import { PaidRow, PayrollControls } from "@/modules/payroll/components/PayrollControls";
 import { loadPayroll } from "@/modules/payroll/server/data";
 import { getSettings } from "@/modules/settings/server/service";
 
@@ -16,7 +17,7 @@ export default async function PayrollPage(props: { searchParams: Promise<{ month
   const thisMonth = istDateKey(new Date()).slice(0, 7);
   const month = raw && MONTH_RE.test(raw) ? raw : thisMonth;
   const range = monthRange(month);
-  const [{ rows, truncated, indexMissing }, settings] = await Promise.all([loadPayroll(month), getSettings()]);
+  const [{ rows, truncated, indexMissing, run }, settings] = await Promise.all([loadPayroll(month), getSettings()]);
   const [sh, sm] = settings.lateAfter.split(":").map(Number);
   const cutoff = sh * 60 + sm + settings.graceMinutes;
   const total = rows?.reduce((s, r) => s + r.net, 0) ?? 0;
@@ -52,10 +53,20 @@ export default async function PayrollPage(props: { searchParams: Promise<{ month
       {rows && (
         <>
           <div className={`${card} mb-4 p-4`}>
-            <p className="text-sm text-slate-500">{month === thisMonth ? "Net pay so far this month" : "Net pay for the month"}</p>
+            <p className="text-sm text-slate-500">{run ? "Net pay for the month (closed)" : month === thisMonth ? "Net pay so far this month" : "Net pay for the month (not closed yet)"}</p>
             <p className="mt-1 text-2xl font-semibold text-navy-900">{formatInr(total)}</p>
             {missing > 0 && <p className="mt-1 text-sm text-amber-800">{missing} without a salary set. Open the person on the Employees page to add it.</p>}
           </div>
+
+          <PayrollControls
+            month={month}
+            monthLabel={range.label}
+            closed={run ? { by: run.closedByName, at: run.closedAt } : null}
+            canClose={range.to < istDateKey(new Date())}
+            canReopen={me.role === "admin"}
+            today={istDateKey(new Date())}
+            unpaidCount={run ? rows.filter((r) => r.net > 0 && !run.paid[r.uid]).length : 0}
+          />
 
           <a href={`/api/admin/payroll/export?month=${month}`} className={`${btn.ghost} mb-5 w-full sm:w-auto`}>
             <Download className="h-4 w-4" aria-hidden /> Download CSV
@@ -106,6 +117,14 @@ export default async function PayrollPage(props: { searchParams: Promise<{ month
                       <dt className="text-slate-500">Salary advance cut</dt>
                       <dd className="text-right text-red-700">{r.advance > 0 ? `− ${formatInr(r.advance)}` : formatInr(0)}</dd>
                     </dl>
+                  )}
+                  {run && r.net > 0 && (
+                    <>
+                      <PaidRow month={month} uid={r.uid} paid={run.paid[r.uid] ?? null} today={istDateKey(new Date())} />
+                      <a href={`/api/payroll/slip/${month}/${r.uid}`} className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs font-medium text-brand-700 underline">
+                        <Download className="h-3.5 w-3.5" aria-hidden /> Salary slip (PDF)
+                      </a>
+                    </>
                   )}
                 </li>
               ))}

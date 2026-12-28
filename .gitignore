@@ -44,3 +44,8 @@ next-env.d.ts
 
 # downloads
 *.zip
+
+# firebase emulator logs and local backups
+firestore-debug.log
+ui-debug.log
+.firebase/

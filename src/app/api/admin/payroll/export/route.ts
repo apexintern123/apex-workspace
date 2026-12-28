@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ApiError, handle } from "@/lib/api/http";
 import { requireStaffApi } from "@/lib/auth/guards";
 import { MONTH_RE } from "@/modules/payroll/month";
+import { PAY_MODE_LABEL } from "@/modules/payroll/runs";
 import { loadPayroll } from "@/modules/payroll/server/data";
 
 export const dynamic = "force-dynamic";
@@ -17,13 +18,13 @@ export function GET(req: Request) {
   return handle(async () => {
     await requireStaffApi();
     const { month } = z.object({ month: z.string().regex(MONTH_RE) }).parse(Object.fromEntries(new URL(req.url).searchParams));
-    const { rows } = await loadPayroll(month);
+    const { rows, run } = await loadPayroll(month);
     if (!rows) throw new ApiError(503, "Payroll could not be calculated. Try again in a few minutes.");
 
     const lines: (string | number)[][] = [
-      ["Employee ID", "Name", "Monthly salary", "Working days", "Payable days", "Paid leave days", "Unpaid leave days", "Late steps", "Late deduction", "Overtime steps", "Overtime pay", "Missed clock-outs", "Missed clock-out cut", "Expenses reimbursed", "Advance cut", "Net pay", "Notes"],
+      ["Employee ID", "Name", "Monthly salary", "Working days", "Payable days", "Paid leave days", "Unpaid leave days", "Late steps", "Late deduction", "Overtime steps", "Overtime pay", "Missed clock-outs", "Missed clock-out cut", "Expenses reimbursed", "Advance cut", "Net pay", "Paid on", "Paid by", "Notes"],
       ...rows.map((r) => [
-        r.employeeId, r.name, r.salary ?? "", r.workingDays, r.payableDays, r.paidLeaveDays, r.unpaidLeaveDays, r.lateSlots, r.latePenalty, r.overtimeSlots, r.overtime, r.missedCount, r.missedPenalty, r.reimbursement, r.advance, r.net,
+        r.employeeId, r.name, r.salary ?? "", r.workingDays, r.payableDays, r.paidLeaveDays, r.unpaidLeaveDays, r.lateSlots, r.latePenalty, r.overtimeSlots, r.overtime, r.missedCount, r.missedPenalty, r.reimbursement, r.advance, r.net, run?.paid[r.uid]?.date ?? "", run?.paid[r.uid] ? PAY_MODE_LABEL[run.paid[r.uid].mode] : "",
         r.salary === null ? "Salary not set" : r.flexible ? "Flexible hours" : "",
       ]),
     ];

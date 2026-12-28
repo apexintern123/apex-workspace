@@ -2,6 +2,7 @@ import "server-only";
 import { adminDb } from "@/lib/firebase/admin";
 import { tsToIso } from "@/lib/firebase/serialize";
 import { istDateKey } from "@/lib/time";
+import { countRecentErrors } from "@/lib/errors/read";
 import { countPendingAdvances } from "@/modules/advances/server/service";
 import { countPendingCorrections } from "@/modules/corrections/server/service";
 import { countAwaitingHr } from "@/modules/requests/server/review";
@@ -30,6 +31,8 @@ export async function getWaiting({ uid, role }: Who): Promise<WaitingItem[]> {
     if (signIns > 0) out.push({ text: `${plural(signIns, "person is", "people are")} waiting for sign-in approval`, href: "/admin/employees", count: signIns });
     if (expenses > 0) out.push({ text: `${plural(expenses, "expense claim", "expense claims")} waiting for approval`, href: "/admin/requests", count: expenses });
     if (leaves > 0) out.push({ text: `${plural(leaves, "leave request", "leave requests")} waiting for approval`, href: "/admin/requests", count: leaves });
+    const errors = await countRecentErrors();
+    if (errors > 0) out.push({ text: `${plural(errors, "error", "errors")} in the system in the last 24 hours`, href: "/admin/system", count: errors });
     const fixes = await countPendingCorrections({ uid, role });
     if (fixes > 0) out.push({ text: `${plural(fixes, "clock-out correction", "clock-out corrections")} waiting`, href: "/admin/requests", count: fixes });
     if (advances > 0) out.push({ text: `${plural(advances, "salary advance", "salary advances")} waiting for approval`, href: "/admin/requests", count: advances });

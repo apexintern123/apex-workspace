@@ -28,6 +28,8 @@ export async function handle(fn: () => Promise<Response>): Promise<Response> {
       );
     }
     console.error(e);
+    // Best effort: lets an administrator see it on the System page.
+    await import("@/lib/errors/log").then((m) => m.logServerError(e, "API")).catch(() => null);
     return NextResponse.json({ error: "Something went wrong. Try again." }, { status: 500 });
   }
 }

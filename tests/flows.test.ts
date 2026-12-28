@@ -1,0 +1,208 @@
+/**
+ * End-to-end checks of the server logic against a local Firestore emulator (no production data is touched).
+ * Run:  npm run test:flows     (needs Java; downloads the emulator once)
+ * A normal `npm test` skips this file.
+ */
+import { generateKeyPairSync } from "node:crypto";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+const emulator = Boolean(process.env.FIRESTORE_EMULATOR_HOST);
+const d = emulator ? describe : describe.skip;
+
+const todayKey = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+
+d("server flows (emulator)", () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let db: any;
+  const ADMIN = { uid: "admin1", name: "Karan", role: "admin" as const };
+  const HR = { uid: "hr1", name: "Pratiksha", role: "hr" as const };
+  const WORKER = "w1";
+  const NEWBIE = "w2";
+
+  beforeAll(async () => {
+    const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
+    process.env.FIREBASE_ADMIN_PROJECT_ID = "demo-apex";
+    process.env.FIREBASE_ADMIN_CLIENT_EMAIL = "test@demo-apex.iam.gserviceaccount.com";
+    process.env.FIREBASE_ADMIN_PRIVATE_KEY = privateKey.replace(/\n/g, "\\n");
+    db = (await import("@/lib/firebase/admin")).adminDb();
+    const user = (uid: string, role: string, over: Record<string, unknown> = {}) =>
+      db.collection("users").doc(uid).set({ name: uid.toUpperCase(), email: `${uid}@x.com`, role, employmentStatus: "active", employeeId: `EMP-${uid}`, joiningDate: "2026-01-01", monthlySalary: 20_000, ...over });
+    await user(ADMIN.uid, "admin", { monthlySalary: null });
+    await user(HR.uid, "hr");
+    await user(WORKER, "worker", { advanceOpenFromStart: true });
+    await user(NEWBIE, "worker", { joiningDate: todayKey() });
+  });
+
+  it("an expense goes to HR first, HR recommends, the admin decides", async () => {
+    const { createExpense, decideExpense, listPendingExpenses } = await import("@/modules/expenses/server/service");
+    const { reviewRequest } = await import("@/modules/requests/server/review");
+    await createExpense(WORKER, { amount: 450, date: todayKey(), category: "Food", note: "Lunch with client" });
+    const [item] = await listPendingExpenses();
+    expect(item.hr.stage).toBe("pending");
+
+    await reviewRequest("expenses", item.id, HR, true, "Fine");
+    const [reviewed] = await listPendingExpenses();
+    expect(reviewed.hr.stage).toBe("recommended");
+    expect(reviewed.hr.byName).toBe("Pratiksha");
+
+    await decideExpense(ADMIN.uid, item.id, "approve");
+    expect(await listPendingExpenses()).toHaveLength(0);
+    const note = await db.collection("notifications").where("uid", "==", WORKER).get();
+    expect(note.docs.some((n: { data: () => { text: string } }) => /expense claim of .* was approved/.test(n.data().text))).toBe(true);
+    await expect(decideExpense(ADMIN.uid, item.id, "reject")).rejects.toThrow(/already decided/);
+  });
+
+  it("HR's own request skips HR and cannot be reviewed by them", async () => {
+    const { createLeave, listPendingLeaves } = await import("@/modules/leave/server/service");
+    const { reviewRequest } = await import("@/modules/requests/server/review");
+    await createLeave(HR.uid, { from: todayKey(), to: todayKey(), reason: "Personal work" });
+    const own = (await listPendingLeaves()).find((l) => l.uid === HR.uid)!;
+    expect(own.hr.stage).toBe("skipped");
+    await expect(reviewRequest("leaves", own.id, HR, true, "")).rejects.toThrow(/admin reviews HR/i);
+  });
+
+  it("a decline keeps the reason for the admin to read", async () => {
+    const { createLeave, listPendingLeaves } = await import("@/modules/leave/server/service");
+    const { reviewRequest } = await import("@/modules/requests/server/review");
+    const day = new Date(Date.now() + 5 * 86400000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    await createLeave(WORKER, { from: day, to: day, reason: "Trip" });
+    const item = (await listPendingLeaves()).find((l) => l.uid === WORKER)!;
+    await reviewRequest("leaves", item.id, HR, false, "Busy week, three others are off");
+    const after = (await listPendingLeaves()).find((l) => l.id === item.id)!;
+    expect(after.hr.stage).toBe("declined");
+    expect(after.hr.note).toMatch(/three others/);
+    expect(after.status).toBe("pending"); // still waiting for the admin
+  });
+
+  it("advances: new joiners are blocked, the team can ask up to one salary, cut from next month", async () => {
+    const { advanceEligibility, createAdvance, decideAdvance, listPendingAdvances, advanceDeductionsForMonth } = await import("@/modules/advances/server/service");
+    const { deductionMonth } = await import("@/modules/advances/rules");
+    expect((await advanceEligibility(NEWBIE)).ok).toBe(false);
+    await expect(createAdvance(NEWBIE, { amount: 1000, reason: "Medical" })).rejects.toThrow(/3 months/);
+
+    expect((await advanceEligibility(WORKER)).max).toBe(20_000);
+    await expect(createAdvance(WORKER, { amount: 25_000, reason: "Too much" })).rejects.toThrow(/up to/);
+    await createAdvance(WORKER, { amount: 5_000, reason: "Medical" });
+    await expect(createAdvance(WORKER, { amount: 1_000, reason: "Another" })).rejects.toThrow(/already have an advance/);
+
+    const [adv] = await listPendingAdvances();
+    await decideAdvance(ADMIN.uid, adv.id, "approve");
+    const month = deductionMonth(todayKey());
+    expect((await advanceDeductionsForMonth(month)).get(WORKER)).toBe(5_000);
+    expect((await advanceEligibility(WORKER)).ok).toBe(false); // last one not cut yet
+  });
+
+  it("a forgotten clock-out is closed and flagged, corrected by HR, and the waiver sticks", async () => {
+    const { settleStaleSession } = await import("@/modules/attendance/server/service");
+    const { createCorrection, decideCorrection, listPendingCorrections, listMissedToFix } = await import("@/modules/corrections/server/service");
+    const { Timestamp } = await import("firebase-admin/firestore");
+    const yesterdayIn = new Date(Date.now() - 24 * 3600 * 1000);
+    yesterdayIn.setUTCHours(4, 0, 0, 0); // 9:30 am IST, yesterday-ish (still before today's IST date at the time of running? ensure with check below)
+    const att = db.collection("attendance").doc("a1");
+    const dateKey = yesterdayIn.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    expect(dateKey < todayKey()).toBe(true);
+    await att.set({ uid: WORKER, employeeId: "EMP-w1", clockInAt: Timestamp.fromDate(yesterdayIn), clockOutAt: null, durationSeconds: null, status: "WORKING", dateKey });
+    await db.collection("activeSessions").doc(WORKER).set({ uid: WORKER, attendanceId: "a1", clockInAt: Timestamp.fromDate(yesterdayIn) });
+
+    expect(await settleStaleSession(WORKER)).toBe(true);
+    const settled = (await att.get()).data();
+    expect(settled.status).toBe("INCOMPLETE");
+    expect(settled.missedClockOut).toBe(true);
+    expect((await db.collection("activeSessions").doc(WORKER).get()).exists).toBe(false);
+    expect(await settleStaleSession(WORKER)).toBe(false); // nothing left to settle
+
+    expect(await listMissedToFix(WORKER)).toEqual([{ id: "a1", dateKey }]);
+    await expect(createCorrection(WORKER, { attendanceId: "a1", clockOut: "08:00", note: "Left early" })).rejects.toThrow(/after you clocked in/);
+    await createCorrection(WORKER, { attendanceId: "a1", clockOut: "18:30", note: "Forgot to tap out" });
+    await expect(createCorrection(WORKER, { attendanceId: "a1", clockOut: "18:45", note: "Again" })).rejects.toThrow(/already sent/);
+
+    const [pending] = await listPendingCorrections(HR);
+    await decideCorrection(HR, pending.id, "approve", "Confirmed with team lead", true);
+    const fixed = (await att.get()).data();
+    expect(fixed.status).toBe("COMPLETED");
+    expect(fixed.clockOutAt).toBeTruthy();
+    expect(fixed.penaltyWaived).toBe(true);
+    expect(fixed.missedClockOut).toBe(true); // stays on record
+    expect(await listMissedToFix(WORKER)).toEqual([]);
+  });
+
+  it("HR cannot decide their own correction, an admin can", async () => {
+    const { createCorrection, decideCorrection, listPendingCorrections } = await import("@/modules/corrections/server/service");
+    const { Timestamp } = await import("firebase-admin/firestore");
+    const when = new Date(Date.now() - 48 * 3600 * 1000);
+    when.setUTCHours(4, 0, 0, 0);
+    await db.collection("attendance").doc("a2").set({
+      uid: HR.uid, employeeId: "EMP-hr1", clockInAt: Timestamp.fromDate(when), clockOutAt: null, status: "INCOMPLETE", missedClockOut: true,
+      dateKey: when.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }),
+    });
+    await createCorrection(HR.uid, { attendanceId: "a2", clockOut: "19:00", note: "Forgot" });
+    expect(await listPendingCorrections(HR)).toHaveLength(0); // HR does not even see their own
+    const [mine] = await listPendingCorrections(ADMIN);
+    await expect(decideCorrection(HR, mine.id, "approve", "", false)).rejects.toThrow(/admin decides/i);
+    await decideCorrection(ADMIN, mine.id, "approve", "", false);
+    expect((await db.collection("attendance").doc("a2").get()).data().status).toBe("COMPLETED");
+  });
+
+  it("closing a month freezes it, marks paid, and can be reopened by an admin only path", async () => {
+    const { closeMonth, markPaid, reopenMonth, getRun } = await import("@/modules/payroll/server/runs");
+    const row = (uid: string, net: number) => ({
+      uid, name: uid, employeeId: `EMP-${uid}`, active: true, flexible: false, salary: 20_000, workingDays: 26, payableDays: 26, halfDays: 0, paidLeaveDays: 0,
+      unpaidLeaveDays: 0, lateSlots: 0, overtimeSlots: 0, missedCount: 0, missedPenalized: 0, missedPenalty: 0, earned: net, latePenalty: 0, overtime: 0, reimbursement: 0, advance: 0, net,
+    });
+    const rows = [row("w1", 20_000), row("w2", 15_000), row("w4", 0)];
+    await expect(closeMonth(HR, todayKey().slice(0, 7), rows)).rejects.toThrow(/isn't over/);
+    await expect(closeMonth(HR, "2026-11", [{ ...row("w3", 0), salary: null }])).rejects.toThrow(/no salary set/);
+
+    await closeMonth(HR, "2026-11", rows);
+    await expect(closeMonth(HR, "2026-11", rows)).rejects.toThrow(/already closed/);
+
+    // later changes cannot alter it
+    await db.collection("users").doc("w1").update({ monthlySalary: 99_999 });
+    const { loadPayroll } = await import("@/modules/payroll/server/data");
+    const frozen = await loadPayroll("2026-11");
+    expect(frozen.run).not.toBeNull();
+    expect(frozen.rows?.find((r) => r.uid === "w1")?.salary).toBe(20_000);
+
+    await markPaid(HR, "2026-11", "2026-12-01", "upi", "w1");
+    await markPaid(HR, "2026-11", "2026-12-02", "bank"); // everyone with pay due and not yet marked
+    await expect(markPaid(HR, "2026-11", "2026-12-02", "bank")).rejects.toThrow(/already marked/);
+    const run = await getRun("2026-11");
+    expect(run?.paid.w1).toMatchObject({ date: "2026-12-01", mode: "upi" }); // the earlier mark is kept
+    expect(run?.paid.w2).toMatchObject({ date: "2026-12-02", mode: "bank" });
+    expect(run?.paid.w4).toBeUndefined(); // zero net, nothing to pay
+
+    await reopenMonth(ADMIN, "2026-11");
+    expect(await getRun("2026-11")).toBeNull();
+    await expect(markPaid(HR, "2026-11", "2026-12-02", "bank")).rejects.toThrow(/Close the month first/);
+  });
+
+  it("holidays can be saved, listed by year and removed", async () => {
+    const { saveHoliday, listHolidays, removeHoliday } = await import("@/modules/holidays/server/service");
+    await saveHoliday(HR.uid, "2027-01-26", "Republic Day");
+    await saveHoliday(HR.uid, "2027-03-10", "Eid");
+    expect((await listHolidays("2027")).map((h) => h.date)).toEqual(["2027-01-26", "2027-03-10"]);
+    expect(await listHolidays("2028")).toEqual([]);
+    await removeHoliday(HR.uid, "2027-03-10");
+    await expect(removeHoliday(HR.uid, "2027-03-10")).rejects.toThrow(/not found/);
+  });
+
+  it("badges: HR sees what waits for review, errors are grouped by message", async () => {
+    const { getWaiting } = await import("@/modules/notifications/server/service");
+    const { createExpense } = await import("@/modules/expenses/server/service");
+    await createExpense(WORKER, { amount: 100, date: todayKey(), category: "Food", note: "Tea for visitors" });
+    const waiting = await getWaiting({ uid: HR.uid, role: "hr" });
+    expect(waiting.some((w) => /waiting for your review/.test(w.text))).toBe(true);
+
+    const { logServerError } = await import("@/lib/errors/log");
+    const { listOpenErrors, clearErrors } = await import("@/lib/errors/read");
+    await logServerError(new Error("boom"), "GET /x");
+    await logServerError(new Error("boom"), "GET /x");
+    const errs = await listOpenErrors();
+    expect(errs).toHaveLength(1);
+    expect(errs[0].count).toBe(2);
+    await clearErrors();
+    expect(await listOpenErrors()).toHaveLength(0);
+  });
+});

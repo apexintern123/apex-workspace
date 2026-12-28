@@ -26,7 +26,13 @@ export function navFor(role: Role): NavModel {
             { href: "/admin/holidays", label: "Holidays", icon: "holidays" },
           ],
         },
-        { heading: "Admin", items: [{ href: "/admin/settings", label: "Settings", icon: "settings" }] },
+        {
+          heading: "Admin",
+          items: [
+            { href: "/admin/settings", label: "Settings", icon: "settings" },
+            { href: "/admin/system", label: "System", icon: "system" },
+          ],
+        },
       ],
     };
   }

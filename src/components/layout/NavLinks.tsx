@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   Receipt,
   Settings,
+  ShieldAlert,
   User,
   Users,
   Wallet,
@@ -34,6 +35,7 @@ const ICONS: Record<string, LucideIcon> = {
   history: History,
   bell: Bell,
   settings: Settings,
+  system: ShieldAlert,
   profile: User,
 };
 
