@@ -2,7 +2,8 @@ import { z } from "zod";
 
 export const offerSchema = z.object({
   candidateName: z.string().trim().min(2, "Enter the person's name").max(80),
-  email: z.union([z.literal(""), z.string().trim().email("Enter a valid email")]).default(""),
+  // The Google account the employee will sign in with; the portal matches the letter to them by this address.
+  email: z.string().trim().toLowerCase().email("Enter the Google email the employee will sign in with"),
   designation: z.string().trim().min(2, "Enter the designation").max(80),
   department: z.string().trim().max(60).default(""),
   workLocation: z.string().trim().min(2, "Enter the work location").max(80),

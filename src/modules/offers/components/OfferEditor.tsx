@@ -71,7 +71,11 @@ export function OfferEditor({ offer, isAdmin }: { offer: OfferLetter | null; isA
       <form onSubmit={save} className={`${card} grid gap-4 p-4 sm:grid-cols-2`}>
         <fieldset disabled={locked} className="contents">
           <label className={field}>Full name<input name="candidateName" required defaultValue={v("candidateName")} className={`${input} mt-1`} /></label>
-          <label className={field}>Email (optional)<input name="email" type="email" defaultValue={v("email")} className={`${input} mt-1`} /></label>
+          <label className={field}>
+            Google email they will sign in with
+            <input name="email" type="email" required autoCapitalize="none" defaultValue={v("email")} className={`${input} mt-1`} />
+            <span className="mt-1 block text-xs text-slate-500">Ask them which Gmail they will use. They can only see this letter with that account.</span>
+          </label>
           <label className={field}>Designation<input name="designation" required defaultValue={v("designation")} className={`${input} mt-1`} /></label>
           <label className={field}>Department (optional)<input name="department" defaultValue={v("department")} className={`${input} mt-1`} /></label>
           <label className={field}>Work location<input name="workLocation" required defaultValue={v("workLocation", "Surat")} className={`${input} mt-1`} /></label>

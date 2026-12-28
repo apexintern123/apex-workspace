@@ -191,7 +191,7 @@ d("server flows (emulator)", () => {
   it("offer letters: HR drafts, admin signs and locks, a new version replaces the old", async () => {
     const { createOffer, updateOffer, issueOffer, reviseOffer, getOffer, deleteOffer } = await import("@/modules/offers/server/service");
     const sig = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
-    const f = { candidateName: "Asha Rao", email: "", designation: "Engineer", department: "", workLocation: "Surat", reportingTo: "", monthlySalary: 25_000, joiningDate: "2027-01-05", workingHours: "9 to 6", probationMonths: 3, noticeDays: 30 };
+    const f = { candidateName: "Asha Rao", email: "asha@example.com", designation: "Engineer", department: "", workLocation: "Surat", reportingTo: "", monthlySalary: 25_000, joiningDate: "2027-01-05", workingHours: "9 to 6", probationMonths: 3, noticeDays: 30 };
     const id = await createOffer(HR, f);
     expect((await getOffer(id))?.refNo).toMatch(/^OFR-\d{3}$/);
     await updateOffer(HR, id, { ...f, monthlySalary: 27_000 });
