@@ -17,13 +17,34 @@ const GREY = rgb(0.45, 0.47, 0.55);
 const safe = (s: string) => s.replace(/[^\x20-\x7E]/g, "?");
 const money = (n: number) => new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(n);
 
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+/** Last day of an internship that starts on `start` and runs `months` months. */
+function endDate(start: string, months: number): string {
+  const d = new Date(`${start}T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + months);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
 function terms(o: OfferLetter): string[] {
+  if (o.employmentType === "internship") {
+    return [
+      o.monthlySalary > 0
+        ? `You will be paid a stipend each month, according to the company's attendance and payroll rules in force from time to time.`
+        : `This is an unpaid internship. No stipend is payable.`,
+      `The internship lasts ${plural(o.internshipMonths, "month")} from the start date and ends on its own at the end of that period. It does not promise a job afterwards. Either side may end it earlier by telling the other in writing.`,
+      `You agree to follow the company's policies and to keep company and customer information confidential, during and after the internship.`,
+      `On satisfactory completion of the internship you will receive a certificate.`,
+      `This offer depends on satisfactory verification of the documents and details you provide. It lapses if you do not start on the date above unless the company agrees otherwise.`,
+    ];
+  }
   return [
     `Your salary will be paid monthly, according to the company's attendance and payroll rules in force from time to time, and after any deductions required by law.`,
     o.probationMonths > 0
-      ? `You will be on probation for ${o.probationMonths} month${o.probationMonths === 1 ? "" : "s"} from the date of joining. Confirmation after probation is at the company's discretion.`
+      ? `You will be on probation for ${plural(o.probationMonths, "month")} from the date of joining. Confirmation after probation is at the company's discretion.`
       : `Your employment is confirmed from the date of joining.`,
-    `Either side may end the employment by giving ${o.noticeDays} day${o.noticeDays === 1 ? "" : "s"} written notice, or salary in lieu of the notice period.`,
+    `Either side may end the employment by giving ${plural(o.noticeDays, "day")} written notice, or salary in lieu of the notice period.`,
     `You agree to follow the company's policies, to keep company and customer information confidential, and to work only for the company during your employment.`,
     `This offer depends on satisfactory verification of the documents and details you provide. It lapses if you do not join on the date above unless the company agrees otherwise.`,
   ];
@@ -77,7 +98,8 @@ export async function renderOffer(o: OfferLetter): Promise<Uint8Array> {
   };
 
   newPage();
-  const title = "OFFER OF EMPLOYMENT";
+  const intern = o.employmentType === "internship";
+  const title = intern ? "OFFER OF INTERNSHIP" : "OFFER OF EMPLOYMENT";
   page.drawText(title, { x: (W - bold.widthOfTextAtSize(title, 16)) / 2, y, size: 16, font: bold, color: NAVY });
   y -= 22;
   page.drawText(safe(`Ref: ${o.refNo}${o.version > 1 ? ` (version ${o.version})` : ""}`), { x: marginX, y, size: 9, font, color: GREY });
@@ -88,21 +110,28 @@ export async function renderOffer(o: OfferLetter): Promise<Uint8Array> {
   para("To,", { gap: 2 });
   para(o.candidateName, { f: bold, gap: o.email ? 1 : 8 });
   if (o.email) para(o.email, { size: 9, color: GREY, gap: 8 });
-  para(`Subject: Offer of employment as ${o.designation}`, { f: bold, color: NAVY, gap: 8 });
+  para(`Subject: Offer of ${intern ? "internship" : "employment"} as ${o.designation}`, { f: bold, color: NAVY, gap: 8 });
   para(`Dear ${o.candidateName.split(" ")[0]},`);
-  para(`We are pleased to offer you the position of ${o.designation}${o.department ? ` in the ${o.department} department` : ""} at Apex Smart Home Automation Private Limited ("the company"). The main terms of your employment are set out below.`, { gap: 8 });
+  para(`We are pleased to offer you ${intern ? "an internship" : "the position"} as ${o.designation}${o.department ? ` in the ${o.department} department` : ""} at Apex Smart Home Automation Private Limited ("the company"). The main terms of your ${intern ? "internship" : "employment"} are set out below.`, { gap: 8 });
 
   // Key terms table
   const rows: [string, string][] = [
     ["Designation", o.designation],
     ...(o.department ? ([["Department", o.department]] as [string, string][]) : []),
-    ["Date of joining", formatDateKey(o.joiningDate)],
+    [intern ? "Start date" : "Date of joining", formatDateKey(o.joiningDate)],
+    ...(intern ? ([["Duration", `${plural(o.internshipMonths, "month")} (until ${formatDateKey(endDate(o.joiningDate, o.internshipMonths))})`]] as [string, string][]) : []),
     ["Work location", o.workLocation],
-    ...(o.reportingTo.length ? ([["Reporting to", o.reportingTo.join(", ")]] as [string, string][]) : []),
-    ["Monthly salary", `Rs. ${money(o.monthlySalary)} (${rupeesInWords(o.monthlySalary).replace(/^Rupees /, "Rupees ")})`],
+    ...(o.reportingTo ? ([["Reporting to", o.reportingTo]] as [string, string][]) : []),
+    intern
+      ? ["Monthly stipend", o.monthlySalary > 0 ? `Rs. ${money(o.monthlySalary)} (${rupeesInWords(o.monthlySalary)})` : "Unpaid internship"]
+      : ["Monthly salary", `Rs. ${money(o.monthlySalary)} (${rupeesInWords(o.monthlySalary)})`],
     ["Working hours", o.workingHours],
-    ["Probation", o.probationMonths > 0 ? `${o.probationMonths} month${o.probationMonths === 1 ? "" : "s"}` : "None"],
-    ["Notice period", `${o.noticeDays} day${o.noticeDays === 1 ? "" : "s"}`],
+    ...(intern
+      ? []
+      : ([
+          ["Probation", o.probationMonths > 0 ? plural(o.probationMonths, "month") : "None"],
+          ["Notice period", plural(o.noticeDays, "day")],
+        ] as [string, string][])),
   ];
   const labelW = 120;
   for (const [k, v] of rows) {

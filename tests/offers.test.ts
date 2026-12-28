@@ -7,8 +7,21 @@ const sig = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 const offer = (over: Partial<OfferLetter> = {}): OfferLetter => ({
   id: "o1", refNo: "OFR-001", version: 1, status: "draft", supersedes: null, createdByName: "HR", issuedAt: null, issuedByName: null, adminSignature: null,
   employeeSignature: null, employeeSignedAt: null, updatedAt: null, candidateName: "Asha Rao", email: "asha@example.com", designation: "Installation Engineer",
-  department: "Operations", workLocation: "Surat", reportingTo: ["Karan", "Pratiksha"], monthlySalary: 25_000, joiningDate: "2027-01-05",
+  department: "Operations", workLocation: "Surat", reportingTo: "Karan, Pratiksha", employmentType: "fulltime", internshipMonths: 0, monthlySalary: 25_000, joiningDate: "2027-01-05",
   workingHours: "9:30 AM to 6:30 PM, Monday to Saturday", probationMonths: 3, noticeDays: 30, ...over,
+});
+
+describe("offer letter rules", () => {
+  it("an internship needs a duration and drops probation and notice; a job needs a salary", async () => {
+    const { offerSchema } = await import("@/lib/validation/offers");
+    const base = { candidateName: "Asha Rao", email: "A@X.com", designation: "Marketing Intern", workLocation: "Surat", monthlySalary: 0, joiningDate: "2027-01-05", workingHours: "Flexible timings" };
+    expect(offerSchema.safeParse({ ...base, employmentType: "internship", internshipMonths: 0 }).success).toBe(false);
+    const ok = offerSchema.parse({ ...base, employmentType: "internship", internshipMonths: 3, probationMonths: 6, noticeDays: 30 });
+    expect([ok.probationMonths, ok.noticeDays, ok.email]).toEqual([0, 0, "a@x.com"]);
+    expect(offerSchema.safeParse({ ...base, employmentType: "fulltime", monthlySalary: 0, probationMonths: 3, noticeDays: 30 }).success).toBe(false);
+    const job = offerSchema.parse({ ...base, employmentType: "fulltime", monthlySalary: 20000, probationMonths: 3, noticeDays: 30, internshipMonths: 5 });
+    expect(job.internshipMonths).toBe(0);
+  });
 });
 
 describe("offer letter pdf", () => {
@@ -18,6 +31,9 @@ describe("offer letter pdf", () => {
     expect(new TextDecoder().decode(draft.slice(0, 5))).toBe("%PDF-");
     const done = await renderOffer(offer({ status: "signed", issuedAt: "2026-12-30T05:00:00.000Z", issuedByName: "Karan", adminSignature: sig, employeeSignature: sig, employeeSignedAt: "2026-12-31T05:00:00.000Z" }));
     expect(done.length).toBeGreaterThan(1000);
+    const intern = await renderOffer(offer({ employmentType: "internship", internshipMonths: 3, probationMonths: 0, noticeDays: 0, monthlySalary: 5_000, designation: "Marketing Intern", workingHours: "Flexible timings" }));
+    expect(intern.length).toBeGreaterThan(1000);
+    if (process.env.OFFER_INTERN_OUT) (await import("node:fs")).writeFileSync(process.env.OFFER_INTERN_OUT, intern);
     if (process.env.OFFER_OUT) (await import("node:fs")).writeFileSync(process.env.OFFER_OUT, done);
     if (process.env.OFFER_DRAFT_OUT) (await import("node:fs")).writeFileSync(process.env.OFFER_DRAFT_OUT, draft);
   });

@@ -26,7 +26,7 @@ export default async function OffersPage() {
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-navy-900">{o.candidateName}</p>
                   <p className="truncate text-xs text-slate-500">
-                    {o.designation} · joins {formatDateKey(o.joiningDate)} · {o.refNo} v{o.version}
+                    {o.employmentType === "internship" ? "Internship" : "Full-time"} · {o.designation} · starts {formatDateKey(o.joiningDate)} · {o.refNo} v{o.version}
                   </p>
                 </div>
                 <span className="shrink-0 text-xs font-medium text-slate-600">{OFFER_STATUS_LABEL[o.status]}</span>
