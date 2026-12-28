@@ -19,7 +19,10 @@ const securityHeaders = [
 const nextConfig = {
   poweredByHeader: false,
   // The salary slip route reads the company template PDF at runtime.
-  outputFileTracingIncludes: { "/api/payroll/slip/[month]/[uid]": ["./src/assets/salary-slip-template.pdf"] },
+  outputFileTracingIncludes: {
+    "/api/payroll/slip/[month]/[uid]": ["./src/assets/salary-slip-template.pdf"],
+    "/api/admin/offers/[id]/pdf": ["./src/assets/salary-slip-template.pdf"],
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

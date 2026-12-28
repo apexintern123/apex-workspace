@@ -24,6 +24,7 @@ export function navFor(role: Role): NavModel {
             { href: "/admin/attendance", label: "Attendance", icon: "attendance" },
             { href: "/admin/reports", label: "Reports", icon: "reports" },
             { href: "/admin/holidays", label: "Holidays", icon: "holidays" },
+            { href: "/admin/offers", label: "Offer letters", icon: "offers" },
           ],
         },
         {
@@ -53,6 +54,7 @@ export function navFor(role: Role): NavModel {
             { href: "/admin/requests", label: "Approvals", icon: "approvals" },
             { href: "/admin/payroll", label: "Payroll", icon: "payroll" },
             { href: "/admin/holidays", label: "Holidays", icon: "holidays" },
+            { href: "/admin/offers", label: "Offer letters", icon: "offers" },
           ],
         },
         { heading: "My work", items: [profile] },

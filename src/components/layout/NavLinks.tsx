@@ -9,6 +9,7 @@ import {
   CalendarOff,
   ClipboardCheck,
   Clock,
+  FileText,
   History,
   Inbox,
   LayoutDashboard,
@@ -36,6 +37,7 @@ const ICONS: Record<string, LucideIcon> = {
   bell: Bell,
   settings: Settings,
   system: ShieldAlert,
+  offers: FileText,
   profile: User,
 };
 

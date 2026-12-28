@@ -9,7 +9,7 @@ import { Timestamp, getFirestore } from "firebase-admin/firestore";
 
 const COLLECTIONS = [
   "users", "pendingRequests", "employeeIds", "attendance", "activeSessions", "attendanceEvents", "auditLogs", "settings",
-  "blockedEmails", "counters", "expenses", "leaves", "advances", "corrections", "notifications", "holidays", "payrollRuns", "errorLogs",
+  "blockedEmails", "counters", "expenses", "leaves", "advances", "corrections", "notifications", "holidays", "payrollRuns", "errorLogs", "offerLetters",
 ];
 
 initializeApp({

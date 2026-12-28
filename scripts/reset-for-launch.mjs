@@ -14,7 +14,7 @@ import { getFirestore } from "firebase-admin/firestore";
 const KEEP_IDS = ["ADMIN-001", "ADMIN-002"];
 const WIPE = [
   "pendingRequests", "attendance", "activeSessions", "attendanceEvents", "auditLogs", "blockedEmails",
-  "expenses", "leaves", "advances", "corrections", "notifications", "payrollRuns", "errorLogs",
+  "expenses", "leaves", "advances", "corrections", "notifications", "payrollRuns", "errorLogs", "offerLetters",
 ];
 const execute = process.argv.includes("--execute") && process.argv.includes("--confirm=WIPE-EVERYTHING");
 if (process.argv.includes("--execute") && !execute) {
@@ -77,4 +77,5 @@ await deleteDocs(dropUsers.map((d) => d.ref));
 await deleteDocs(dropIds.map((d) => d.ref));
 if (dropAuth.length) await auth.deleteUsers(dropAuth.map((u) => u.uid));
 await db.collection("counters").doc("employeeId").set({ next: 1 });
+await db.collection("counters").doc("offerId").set({ next: 1 });
 console.log("Done. Sign in with an admin account first.");

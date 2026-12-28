@@ -188,6 +188,33 @@ d("server flows (emulator)", () => {
     await expect(removeHoliday(HR.uid, "2027-03-10")).rejects.toThrow(/not found/);
   });
 
+  it("offer letters: HR drafts, admin signs and locks, a new version replaces the old", async () => {
+    const { createOffer, updateOffer, issueOffer, reviseOffer, getOffer, deleteOffer } = await import("@/modules/offers/server/service");
+    const sig = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    const f = { candidateName: "Asha Rao", email: "", designation: "Engineer", department: "", workLocation: "Surat", reportingTo: "", monthlySalary: 25_000, joiningDate: "2027-01-05", workingHours: "9 to 6", probationMonths: 3, noticeDays: 30 };
+    const id = await createOffer(HR, f);
+    expect((await getOffer(id))?.refNo).toMatch(/^OFR-\d{3}$/);
+    await updateOffer(HR, id, { ...f, monthlySalary: 27_000 });
+    expect((await getOffer(id))?.monthlySalary).toBe(27_000);
+
+    await issueOffer(ADMIN, id, sig);
+    const issued = await getOffer(id);
+    expect(issued?.status).toBe("issued");
+    expect(issued?.issuedByName).toBe("Karan");
+    await expect(updateOffer(HR, id, f)).rejects.toThrow(/locked/);
+    await expect(issueOffer(ADMIN, id, sig)).rejects.toThrow(/already issued/);
+    await expect(deleteOffer(HR, id)).rejects.toThrow(/locked/);
+
+    const v2 = await reviseOffer(HR, id);
+    expect(await reviseOffer(HR, id)).toBe(v2); // no duplicate drafts
+    expect((await getOffer(v2))?.version).toBe(2);
+    await updateOffer(HR, v2, { ...f, monthlySalary: 30_000 });
+    await issueOffer(ADMIN, v2, sig);
+    expect((await getOffer(id))?.status).toBe("superseded");
+    expect((await getOffer(v2))?.status).toBe("issued");
+    expect((await getOffer(id))?.monthlySalary).toBe(27_000); // the old letter keeps its figures
+  });
+
   it("badges: HR sees what waits for review, errors are grouped by message", async () => {
     const { getWaiting } = await import("@/modules/notifications/server/service");
     const { createExpense } = await import("@/modules/expenses/server/service");
