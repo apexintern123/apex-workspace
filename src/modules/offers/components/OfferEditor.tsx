@@ -145,6 +145,19 @@ export function OfferEditor({ offer, isAdmin }: { offer: OfferLetter | null; isA
           <a href={`/api/admin/offers/${offer.id}/pdf`} className={btn.primary}>
             <Download className="h-4 w-4" aria-hidden /> Download PDF
           </a>
+          {isAdmin && (
+            <button
+              type="button"
+              disabled={busy === "delete"}
+              onClick={async () => {
+                if (!confirm("Delete this offer letter permanently? This cannot be undone.")) return;
+                if (await call("DELETE", `/api/admin/offers/${offer.id}`, undefined, "delete")) router.replace("/admin/offers");
+              }}
+              className={btn.plain}
+            >
+              Delete letter
+            </button>
+          )}
           {offer.status !== "superseded" && (
             <button
               type="button"

@@ -3,11 +3,12 @@ import { requireStaffPage } from "@/lib/auth/guards";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { btn, card } from "@/components/ui/styles";
 import { formatDateKey } from "@/lib/time";
+import { DeleteOfferButton } from "@/modules/offers/components/DeleteOfferButton";
 import { OFFER_STATUS_LABEL } from "@/modules/offers/types";
 import { listOffers } from "@/modules/offers/server/service";
 
 export default async function OffersPage() {
-  await requireStaffPage(); // admins and HR
+  const me = await requireStaffPage(); // admins and HR
   const offers = await listOffers();
   return (
     <>
@@ -20,8 +21,8 @@ export default async function OffersPage() {
       ) : (
         <ul className={`${card} divide-y divide-slate-200`}>
           {offers.map((o) => (
-            <li key={o.id}>
-              <Link href={`/admin/offers/${o.id}`} className="flex min-h-14 items-center justify-between gap-3 px-4 py-3 hover:bg-brand-50">
+            <li key={o.id} className="flex items-center pr-2">
+              <Link href={`/admin/offers/${o.id}`} className="flex min-h-14 min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3 hover:bg-brand-50">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-navy-900">{o.candidateName}</p>
                   <p className="truncate text-xs text-slate-500">
@@ -30,6 +31,7 @@ export default async function OffersPage() {
                 </div>
                 <span className="shrink-0 text-xs font-medium text-slate-600">{OFFER_STATUS_LABEL[o.status]}</span>
               </Link>
+              {(o.status === "draft" || me.role === "admin") && <DeleteOfferButton id={o.id} name={o.candidateName} issued={o.status !== "draft"} />}
             </li>
           ))}
         </ul>

@@ -203,7 +203,7 @@ d("server flows (emulator)", () => {
     expect(issued?.issuedByName).toBe("Karan");
     await expect(updateOffer(HR, id, f)).rejects.toThrow(/locked/);
     await expect(issueOffer(ADMIN, id, sig)).rejects.toThrow(/already issued/);
-    await expect(deleteOffer(HR, id)).rejects.toThrow(/locked/);
+    await expect(deleteOffer(HR, id)).rejects.toThrow(/administrator/);
 
     const v2 = await reviseOffer(HR, id);
     expect(await reviseOffer(HR, id)).toBe(v2); // no duplicate drafts
@@ -213,6 +213,14 @@ d("server flows (emulator)", () => {
     expect((await getOffer(id))?.status).toBe("superseded");
     expect((await getOffer(v2))?.status).toBe("issued");
     expect((await getOffer(id))?.monthlySalary).toBe(27_000); // the old letter keeps its figures
+
+    // deleting the newer version puts the older one back in force; only an admin may delete an issued letter
+    await expect(deleteOffer(HR, v2)).rejects.toThrow(/administrator/);
+    await deleteOffer(ADMIN, v2);
+    expect(await getOffer(v2)).toBeNull();
+    expect((await getOffer(id))?.status).toBe("issued");
+    await deleteOffer(ADMIN, id);
+    expect(await getOffer(id)).toBeNull();
   });
 
   it("onboarding: details, offer signing, documents, terms and quiz, then approval", async () => {

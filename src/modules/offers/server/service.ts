@@ -88,10 +88,22 @@ export async function updateOffer(actor: Actor, id: string, f: OfferFields) {
   await audit("OFFER_UPDATED", actor, { id });
 }
 
-export async function deleteOffer(actor: Actor, id: string) {
-  await mustBeDraft(id);
-  await col().doc(id).delete();
-  await audit("OFFER_DELETED", actor, { id });
+/**
+ * HR and admins delete drafts. Only an administrator deletes a letter that was issued, signed or replaced.
+ * Deleting a newer version brings the older one back into force.
+ */
+export async function deleteOffer(actor: Actor & { role: string }, id: string) {
+  const o = await getOffer(id);
+  if (!o) throw new ApiError(404, "Offer letter not found.");
+  if (o.status !== "draft" && actor.role !== "admin") throw new ApiError(403, "Only an administrator can delete a letter that was issued.");
+  const old = o.supersedes ? await getOffer(o.supersedes) : null;
+  const batch = adminDb().batch();
+  batch.delete(col().doc(id));
+  if (old && old.status === "superseded" && o.status !== "draft") {
+    batch.update(col().doc(old.id), { status: old.employeeSignature ? "signed" : "issued", updatedAt: FieldValue.serverTimestamp() });
+  }
+  await batch.commit();
+  await audit("OFFER_DELETED", actor, { id, refNo: o.refNo, version: o.version, status: o.status, candidate: o.candidateName });
 }
 
 /** Admin only. Locks the letter with the admin's drawn signature; an older version it replaces becomes "superseded". */

@@ -17,7 +17,7 @@ export function DELETE(_req: Request, props: { params: Promise<{ id: string }> }
   return handle(async () => {
     const me = await requireStaffApi();
     const { id } = await props.params;
-    await deleteOffer(me, id);
+    await deleteOffer(me, id); // drafts: admin or HR; issued letters: admin only
     return NextResponse.json({ ok: true });
   });
 }
