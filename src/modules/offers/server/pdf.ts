@@ -98,7 +98,7 @@ export async function renderOffer(o: OfferLetter): Promise<Uint8Array> {
     ...(o.department ? ([["Department", o.department]] as [string, string][]) : []),
     ["Date of joining", formatDateKey(o.joiningDate)],
     ["Work location", o.workLocation],
-    ...(o.reportingTo ? ([["Reporting to", o.reportingTo]] as [string, string][]) : []),
+    ...(o.reportingTo.length ? ([["Reporting to", o.reportingTo.join(", ")]] as [string, string][]) : []),
     ["Monthly salary", `Rs. ${money(o.monthlySalary)} (${rupeesInWords(o.monthlySalary).replace(/^Rupees /, "Rupees ")})`],
     ["Working hours", o.workingHours],
     ["Probation", o.probationMonths > 0 ? `${o.probationMonths} month${o.probationMonths === 1 ? "" : "s"}` : "None"],

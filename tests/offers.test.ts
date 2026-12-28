@@ -7,7 +7,7 @@ const sig = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 const offer = (over: Partial<OfferLetter> = {}): OfferLetter => ({
   id: "o1", refNo: "OFR-001", version: 1, status: "draft", supersedes: null, createdByName: "HR", issuedAt: null, issuedByName: null, adminSignature: null,
   employeeSignature: null, employeeSignedAt: null, updatedAt: null, candidateName: "Asha Rao", email: "asha@example.com", designation: "Installation Engineer",
-  department: "Operations", workLocation: "Surat", reportingTo: "Karan", monthlySalary: 25_000, joiningDate: "2027-01-05",
+  department: "Operations", workLocation: "Surat", reportingTo: ["Karan", "Pratiksha"], monthlySalary: 25_000, joiningDate: "2027-01-05",
   workingHours: "9:30 AM to 6:30 PM, Monday to Saturday", probationMonths: 3, noticeDays: 30, ...over,
 });
 

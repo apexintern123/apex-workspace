@@ -7,7 +7,8 @@ export const offerSchema = z.object({
   designation: z.string().trim().min(2, "Enter the designation").max(80),
   department: z.string().trim().max(60).default(""),
   workLocation: z.string().trim().min(2, "Enter the work location").max(80),
-  reportingTo: z.string().trim().max(80).default(""),
+  /** Names of one or more existing people the new joiner reports to. */
+  reportingTo: z.array(z.string().trim().min(1).max(80)).max(10).default([]),
   monthlySalary: z.number().min(1, "Enter the monthly salary").max(10_000_000),
   joiningDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the joining date"),
   workingHours: z.string().trim().min(2, "Enter the working hours").max(80),

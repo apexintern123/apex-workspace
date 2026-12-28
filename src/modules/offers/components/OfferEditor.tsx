@@ -9,11 +9,16 @@ import { OFFER_STATUS_LABEL, type OfferLetter } from "../types";
 
 const field = "text-sm text-slate-600";
 
-export function OfferEditor({ offer, isAdmin }: { offer: OfferLetter | null; isAdmin: boolean }) {
+export type Person = { name: string; note: string };
+
+export function OfferEditor({ offer, isAdmin, people }: { offer: OfferLetter | null; isAdmin: boolean; people: Person[] }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [signature, setSignature] = useState<string | null>(null);
+  const [reporting, setReporting] = useState<string[]>(offer?.reportingTo ?? []);
+  // Anyone already on the letter stays selectable even if they are no longer in the list.
+  const options = [...people, ...reporting.filter((n) => !people.some((p) => p.name === n)).map((n) => ({ name: n, note: "" }))];
   const locked = offer !== null && offer.status !== "draft";
 
   async function call(method: string, url: string, body?: unknown, key = "save") {
@@ -41,7 +46,7 @@ export function OfferEditor({ offer, isAdmin }: { offer: OfferLetter | null; isA
     const text = (k: string) => String(f.get(k) ?? "");
     const body = {
       candidateName: text("candidateName"), email: text("email"), designation: text("designation"), department: text("department"),
-      workLocation: text("workLocation"), reportingTo: text("reportingTo"), monthlySalary: Number(text("monthlySalary")),
+      workLocation: text("workLocation"), reportingTo: reporting, monthlySalary: Number(text("monthlySalary")),
       joiningDate: text("joiningDate"), workingHours: text("workingHours"), probationMonths: Number(text("probationMonths")), noticeDays: Number(text("noticeDays")),
     };
     const out = offer ? await call("PATCH", `/api/admin/offers/${offer.id}`, body) : await call("POST", "/api/admin/offers", body);
@@ -79,7 +84,32 @@ export function OfferEditor({ offer, isAdmin }: { offer: OfferLetter | null; isA
           <label className={field}>Designation<input name="designation" required defaultValue={v("designation")} className={`${input} mt-1`} /></label>
           <label className={field}>Department (optional)<input name="department" defaultValue={v("department")} className={`${input} mt-1`} /></label>
           <label className={field}>Work location<input name="workLocation" required defaultValue={v("workLocation", "Surat")} className={`${input} mt-1`} /></label>
-          <label className={field}>Reporting to (optional)<input name="reportingTo" defaultValue={v("reportingTo")} className={`${input} mt-1`} /></label>
+          <div className={field}>
+            Reporting to (optional)
+            <details className="group relative mt-1">
+              <summary className={`${input} flex cursor-pointer list-none items-center justify-between gap-2 ${locked ? "pointer-events-none opacity-60" : ""}`}>
+                <span className={`truncate ${reporting.length ? "text-navy-900" : "text-slate-400"}`}>{reporting.length ? reporting.join(", ") : "Select one or more people"}</span>
+                <span aria-hidden className="text-slate-400 group-open:rotate-180">▾</span>
+              </summary>
+              <ul className="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+                {options.length === 0 && <li className="px-3 py-3 text-sm text-slate-500">No people yet.</li>}
+                {options.map((p) => (
+                  <li key={p.name}>
+                    <label className="flex min-h-11 cursor-pointer items-center gap-3 px-3 hover:bg-brand-50">
+                      <input
+                        type="checkbox"
+                        checked={reporting.includes(p.name)}
+                        onChange={(e) => setReporting((r) => (e.target.checked ? [...r, p.name] : r.filter((n) => n !== p.name)))}
+                        className="h-5 w-5"
+                      />
+                      <span className="min-w-0 flex-1 truncate text-sm text-navy-900">{p.name}</span>
+                      {p.note && <span className="shrink-0 text-xs text-slate-400">{p.note}</span>}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </div>
           <label className={field}>Monthly salary (Rs.)<input name="monthlySalary" type="number" inputMode="numeric" min={1} required defaultValue={v("monthlySalary")} className={`${input} mt-1`} /></label>
           <label className={field}>Date of joining<input name="joiningDate" type="date" required defaultValue={v("joiningDate")} className={`${input} mt-1`} /></label>
           <label className={`${field} sm:col-span-2`}>Working hours<input name="workingHours" required defaultValue={v("workingHours", "9:30 AM to 6:30 PM, Monday to Saturday")} className={`${input} mt-1`} /></label>

@@ -32,7 +32,8 @@ function toOffer(id: string, x: FirebaseFirestore.DocumentData): OfferLetter {
     designation: s(x.designation),
     department: s(x.department),
     workLocation: s(x.workLocation),
-    reportingTo: s(x.reportingTo),
+    // Older letters stored a single name as text.
+    reportingTo: Array.isArray(x.reportingTo) ? x.reportingTo.filter((n: unknown): n is string => typeof n === "string") : s(x.reportingTo) ? [s(x.reportingTo)] : [],
     monthlySalary: Number(x.monthlySalary ?? 0),
     joiningDate: s(x.joiningDate),
     workingHours: s(x.workingHours),
