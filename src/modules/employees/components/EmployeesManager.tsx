@@ -90,6 +90,14 @@ export function EmployeesManager({ pending, employees, currentUid, canManage = t
               <p className="truncate text-sm font-medium text-navy-900">{p.name}</p>
               <p className="truncate text-sm text-slate-500">{p.email}</p>
               {p.requestedAt && <p className="text-xs text-slate-400">Requested {formatIst(new Date(p.requestedAt))}</p>}
+              <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs">
+                <span className={p.onboarding === "submitted" ? "font-medium text-emerald-700" : "text-amber-700"}>
+                  {p.onboarding === "submitted" ? "Ready for review" : p.onboarding === "changes_requested" ? "Sent back, waiting for them" : "Still filling in the onboarding form"}
+                </span>
+                <Link href={`/admin/onboarding/${p.uid}`} className="font-medium text-brand-700 underline">
+                  Review details
+                </Link>
+              </p>
 
               {confirm?.uid === p.uid && confirm.kind === "reject" ? (
                 <div className="mt-3">
@@ -121,6 +129,8 @@ export function EmployeesManager({ pending, employees, currentUid, canManage = t
                       setConfirm(null);
                       setError(null);
                     }}
+                    disabled={p.onboarding !== "submitted"}
+                    title={p.onboarding !== "submitted" ? "They haven't sent everything yet" : undefined}
                     className={btn.primary}
                   >
                     <Check className="h-4 w-4" aria-hidden /> Approve

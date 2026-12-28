@@ -14,7 +14,7 @@ import { getFirestore } from "firebase-admin/firestore";
 const KEEP_IDS = ["ADMIN-001", "ADMIN-002"];
 const WIPE = [
   "pendingRequests", "attendance", "activeSessions", "attendanceEvents", "auditLogs", "blockedEmails",
-  "expenses", "leaves", "advances", "corrections", "notifications", "payrollRuns", "errorLogs", "offerLetters",
+  "expenses", "leaves", "advances", "corrections", "notifications", "payrollRuns", "errorLogs", "offerLetters", "onboarding", "onboardingDocs",
 ];
 const execute = process.argv.includes("--execute") && process.argv.includes("--confirm=WIPE-EVERYTHING");
 if (process.argv.includes("--execute") && !execute) {

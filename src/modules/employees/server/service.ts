@@ -8,6 +8,7 @@ import { formatEmployeeId } from "@/lib/employee-id";
 import type { ApproveInput, UpdateEmployeeInput } from "@/lib/validation/employees";
 import { parseRole, type EmploymentStatus, type Role } from "@/types";
 import type { EmployeeDetail, EmployeeRow, PendingRow } from "../types";
+import { countSubmitted, deleteOnboarding, statusByUid } from "@/modules/onboarding/server/service";
 
 /**
  * Admins can edit anyone. HR can edit employees and other HR, but not admins and not themselves
@@ -24,6 +25,7 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
 
 export async function listPending(): Promise<PendingRow[]> {
   const snap = await adminDb().collection("pendingRequests").orderBy("requestedAt", "desc").get();
+  const status = await statusByUid(snap.docs.map((d) => d.id));
   return snap.docs.map((d) => {
     const x = d.data();
     return {
@@ -31,6 +33,7 @@ export async function listPending(): Promise<PendingRow[]> {
       name: str(x.name) || str(x.email),
       email: str(x.email),
       requestedAt: tsToIso(x.requestedAt),
+      onboarding: status.get(d.id) ?? "in_progress",
     };
   });
 }
@@ -56,12 +59,12 @@ export async function countOverview() {
   const [total, active, pending] = await Promise.all([
     db.collection("users").count().get(),
     db.collection("users").where("employmentStatus", "==", "active").count().get(),
-    db.collection("pendingRequests").count().get(),
+    countSubmitted(),
   ]);
   return {
     totalEmployees: total.data().count,
     activeEmployees: active.data().count,
-    pendingRequests: pending.data().count,
+    pendingRequests: pending,
   };
 }
 
@@ -71,15 +74,21 @@ export async function approveRequest(adminUid: string, uid: string, input: Appro
   const userRef = db.collection("users").doc(uid);
   // Separate counters: administrators count up from ADMIN-001, everyone else from EMP-001.
   const counterRef = db.collection("counters").doc(input.role === "admin" ? "adminId" : "employeeId");
+  const onboardingRef = db.collection("onboarding").doc(uid);
 
   const employeeId = await db.runTransaction(async (tx) => {
-    const [pending, existing, counter] = await Promise.all([
+    const [pending, existing, counter, onboarding] = await Promise.all([
       tx.get(pendingRef),
       tx.get(userRef),
       tx.get(counterRef),
+      tx.get(onboardingRef),
     ]);
     if (!pending.exists) throw new ApiError(404, "This request no longer exists.");
     if (existing.exists) throw new ApiError(409, "This person is already an employee.");
+    if (onboarding.data()?.status !== "submitted") {
+      throw new ApiError(409, "This person hasn't finished onboarding yet. Approve once they have sent everything.");
+    }
+    const details = (onboarding.data()?.details ?? null) as Record<string, string> | null;
 
     // Next number in approval order. Skip any ID that is somehow already taken.
     let n = Number(counter.data()?.next) || 1;
@@ -95,8 +104,10 @@ export async function approveRequest(adminUid: string, uid: string, input: Appro
     tx.set(userRef, {
       uid,
       employeeId,
-      name: str(p.name) || str(p.email),
+      name: str(details?.fullName) || str(p.name) || str(p.email),
       email: str(p.email),
+      phone: str(details?.phone),
+      onboardingDetails: details,
       role: input.role,
       joiningDate: istDateKey(new Date()),
       employmentStatus: "active",
@@ -108,6 +119,7 @@ export async function approveRequest(adminUid: string, uid: string, input: Appro
     tx.set(idRef, { uid });
     tx.set(counterRef, { next: n + 1 });
     tx.delete(pendingRef);
+    tx.update(onboardingRef, { status: "approved", approvedAt: FieldValue.serverTimestamp() });
     tx.set(db.collection("auditLogs").doc(), {
       action: "REQUEST_APPROVED",
       targetUid: uid,
@@ -146,6 +158,7 @@ export async function rejectRequest(adminUid: string, uid: string, block = false
       createdAt: FieldValue.serverTimestamp(),
     });
   });
+  await deleteOnboarding(uid); // nothing collected about a rejected person is kept
 }
 
 /** Administrators only (enforced by the route). Takes effect on the person's next request. */

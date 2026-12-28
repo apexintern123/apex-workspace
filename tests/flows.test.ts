@@ -215,6 +215,84 @@ d("server flows (emulator)", () => {
     expect((await getOffer(id))?.monthlySalary).toBe(27_000); // the old letter keeps its figures
   });
 
+  it("onboarding: details, offer signing, documents, terms and quiz, then approval", async () => {
+    const svc = await import("@/modules/onboarding/server/service");
+    const { QUIZ_ANSWERS } = await import("@/modules/onboarding/server/answers");
+    const { createOffer, issueOffer } = await import("@/modules/offers/server/service");
+    const { approveRequest } = await import("@/modules/employees/server/service");
+    const sig = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    const uid = "p1";
+    const email = "newbie@x.com";
+    const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200, 1)]).toString("base64");
+    const good = { fullName: "Newbie Kumar", phone: "9876543210", dateOfBirth: "2000-01-01", address: "1 Main Road, Surat", emergencyName: "Parent", emergencyPhone: "9876500000",
+      aadhaarNumber: "123412341234", panNumber: "abcde1234f", bankName: "HDFC", bankAccount: "123456789012", ifsc: "hdfc0001234" };
+
+    // an offer letter written for this email, issued by the admin
+    const offerId = await createOffer(HR, { candidateName: "Newbie Kumar", email, designation: "Engineer", department: "", workLocation: "Surat", reportingTo: "", monthlySalary: 20_000, joiningDate: "2027-01-05", workingHours: "9 to 6", probationMonths: 3, noticeDays: 30 });
+    await issueOffer(ADMIN, offerId, sig);
+    expect(await svc.offerForEmail("someone-else@x.com")).toBeNull(); // letters are matched by email only
+    expect((await svc.offerForEmail(email.toUpperCase()))?.id).toBe(offerId);
+
+    expect((await svc.getOnboarding(uid, email)).step).toBe("details");
+    await expect(svc.saveDetails(uid, { ...good, phone: "123" })).rejects.toThrow();
+    await svc.saveDetails(uid, good);
+    let v = await svc.getOnboarding(uid, email);
+    expect(v.step).toBe("offer");
+    expect(v.details?.panNumber).toBe("ABCDE1234F"); // normalised to capitals
+
+    await svc.signOffer(uid, email, sig);
+    await expect(svc.signOffer(uid, email, sig)).rejects.toThrow(/already signed/);
+    v = await svc.getOnboarding(uid, email);
+    expect(v.step).toBe("documents");
+    expect(v.offer?.signed).toBe(true);
+
+    await expect(svc.saveDocument(uid, "aadhaar", "a.jpg", "image/jpeg", Buffer.from("not an image").toString("base64"))).rejects.toThrow(/valid photo or PDF/);
+    await expect(svc.saveDocument(uid, "aadhaar", "a.jpg", "image/jpeg", Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(800 * 1024)]).toString("base64"))).rejects.toThrow(/too big/);
+    await expect(svc.saveDocument(uid, "passport", "a.jpg", "image/jpeg", jpeg)).rejects.toThrow(/Unknown document/);
+    await expect(svc.confirmDocuments(uid)).rejects.toThrow(/Still needed/);
+    for (const k of ["aadhaar", "pan", "photo", "bank"]) await svc.saveDocument(uid, k, `${k}.jpg`, "image/jpeg", jpeg);
+    await svc.confirmDocuments(uid);
+    expect((await svc.getOnboarding(uid, email)).step).toBe("terms");
+
+    await expect(svc.submitQuiz(uid, QUIZ_ANSWERS)).rejects.toThrow(/accept the terms/);
+    await svc.acceptTerms(uid);
+    expect((await svc.getOnboarding(uid, email)).step).toBe("quiz");
+    const wrong = QUIZ_ANSWERS.map((a, i) => (i === 0 ? (a + 1) % 3 : a));
+    expect(await svc.submitQuiz(uid, wrong)).toEqual({ passed: false });
+    v = await svc.getOnboarding(uid, email);
+    expect(v.step).toBe("terms"); // must read again
+    expect(v.failedAttempts).toBe(1);
+    await svc.acceptTerms(uid);
+    expect(await svc.submitQuiz(uid, QUIZ_ANSWERS)).toEqual({ passed: true });
+    expect((await svc.getOnboarding(uid, email)).step).toBe("waiting");
+    await expect(svc.saveDetails(uid, good)).rejects.toThrow(/already with the administrators/);
+    expect(await svc.countSubmitted()).toBe(1);
+
+    // not finished = cannot be approved
+    await db.collection("pendingRequests").doc("p2").set({ uid: "p2", name: "Half Done", email: "half@x.com" });
+    await svc.getOnboarding("p2", "half@x.com");
+    await expect(approveRequest(ADMIN.uid, "p2", { role: "worker" })).rejects.toThrow(/finished onboarding/);
+
+    // finished = can be approved; their details move onto the profile
+    await db.collection("pendingRequests").doc(uid).set({ uid, name: "Google Name", email });
+    await approveRequest(ADMIN.uid, uid, { role: "worker" }).catch(() => null); // the sign-in claims step needs real Firebase Auth
+    const user = (await db.collection("users").doc(uid).get()).data();
+    expect(user?.name).toBe("Newbie Kumar");
+    expect(user?.phone).toBe("9876543210");
+    expect(user?.employmentStatus).toBe("active");
+
+    // staff can send a submitted person back
+    const uid3 = "p3";
+    await svc.getOnboarding(uid3, "p3@x.com");
+    await db.collection("onboarding").doc(uid3).update({ status: "submitted", details: good });
+    await svc.requestChanges(HR, uid3, "Aadhaar photo is blurry");
+    const back = await svc.getOnboarding(uid3, "p3@x.com");
+    expect(back.step).toBe("fix");
+    expect(back.changesNote).toMatch(/blurry/);
+    await svc.deleteOnboarding(uid3);
+    expect((await db.collection("onboarding").doc(uid3).get()).exists).toBe(false);
+  });
+
   it("badges: HR sees what waits for review, errors are grouped by message", async () => {
     const { getWaiting } = await import("@/modules/notifications/server/service");
     const { createExpense } = await import("@/modules/expenses/server/service");

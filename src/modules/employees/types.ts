@@ -5,6 +5,7 @@ export type PendingRow = {
   name: string;
   email: string;
   requestedAt: string | null;
+  onboarding: "in_progress" | "submitted" | "changes_requested";
 };
 
 export type EmployeeRow = {

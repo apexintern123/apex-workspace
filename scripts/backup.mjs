@@ -9,7 +9,7 @@ import { Timestamp, getFirestore } from "firebase-admin/firestore";
 
 const COLLECTIONS = [
   "users", "pendingRequests", "employeeIds", "attendance", "activeSessions", "attendanceEvents", "auditLogs", "settings",
-  "blockedEmails", "counters", "expenses", "leaves", "advances", "corrections", "notifications", "holidays", "payrollRuns", "errorLogs", "offerLetters",
+  "blockedEmails", "counters", "expenses", "leaves", "advances", "corrections", "notifications", "holidays", "payrollRuns", "errorLogs", "offerLetters", "onboarding", "onboardingDocs",
 ];
 
 initializeApp({
@@ -28,6 +28,7 @@ mkdirSync(out, { recursive: true });
 
 const plain = (v) => {
   if (v instanceof Timestamp) return v.toDate().toISOString();
+  if (v instanceof Uint8Array) return Buffer.from(v).toString("base64"); // uploaded documents
   if (Array.isArray(v)) return v.map(plain);
   if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x)]));
   return v;

@@ -2,6 +2,7 @@ import "server-only";
 import { adminDb } from "@/lib/firebase/admin";
 import { tsToIso } from "@/lib/firebase/serialize";
 import { istDateKey } from "@/lib/time";
+import { countSubmitted } from "@/modules/onboarding/server/service";
 import { countRecentErrors } from "@/lib/errors/read";
 import { countPendingAdvances } from "@/modules/advances/server/service";
 import { countPendingCorrections } from "@/modules/corrections/server/service";
@@ -26,7 +27,7 @@ export async function getWaiting({ uid, role }: Who): Promise<WaitingItem[]> {
       countPendingExpenses(),
       countPendingLeaves(),
       countPendingAdvances(),
-      db.collection("pendingRequests").count().get().then((s) => s.data().count),
+      countSubmitted(),
     ]);
     if (signIns > 0) out.push({ text: `${plural(signIns, "person is", "people are")} waiting for sign-in approval`, href: "/admin/employees", count: signIns });
     if (expenses > 0) out.push({ text: `${plural(expenses, "expense claim", "expense claims")} waiting for approval`, href: "/admin/requests", count: expenses });
@@ -38,7 +39,7 @@ export async function getWaiting({ uid, role }: Who): Promise<WaitingItem[]> {
     if (advances > 0) out.push({ text: `${plural(advances, "salary advance", "salary advances")} waiting for approval`, href: "/admin/requests", count: advances });
   } else {
     if (role === "hr") {
-      const signIns = (await db.collection("pendingRequests").count().get()).data().count;
+      const signIns = await countSubmitted();
       if (signIns > 0) out.push({ text: `${plural(signIns, "person is", "people are")} waiting for sign-in approval`, href: "/admin/employees", count: signIns });
       const fixes = await countPendingCorrections({ uid, role });
       if (fixes > 0) out.push({ text: `${plural(fixes, "clock-out correction", "clock-out corrections")} waiting for you`, href: "/admin/requests", count: fixes });
