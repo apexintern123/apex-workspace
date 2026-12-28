@@ -27,6 +27,13 @@ describe("details checks", () => {
     expect(r.panNumber).toBe("ABCDE1234F");
     expect(r.ifsc).toBe("HDFC0001234");
   });
+  it("cleans spaces and +91, and the error names the field", () => {
+    const r = detailsSchema.parse({ ...ok, phone: "+91 98765 43210", emergencyPhone: "098765-00000", aadhaarNumber: "1234 1234 1234" });
+    expect([r.phone, r.emergencyPhone, r.aadhaarNumber]).toEqual(["9876543210", "9876500000", "123412341234"]);
+    const bad = detailsSchema.safeParse({ ...ok, emergencyPhone: "12345" });
+    expect(bad.success).toBe(false);
+    expect(JSON.stringify(bad.error)).toContain("Emergency contact number");
+  });
   it("rejects a short phone, a bad Aadhaar and an empty required field", () => {
     expect(detailsSchema.safeParse({ ...ok, phone: "12345" }).success).toBe(false);
     expect(detailsSchema.safeParse({ ...ok, aadhaarNumber: "1234" }).success).toBe(false);

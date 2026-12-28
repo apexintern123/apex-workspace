@@ -11,15 +11,17 @@ export type DetailField = {
   pattern?: string;
   patternMessage?: string;
   upper?: boolean;
+  /** Indian mobile number: spaces, dashes and a +91 or 0 in front are removed before checking. */
+  mobile?: boolean;
 };
 
 export const DETAIL_FIELDS: DetailField[] = [
   { key: "fullName", label: "Full name (as on Aadhaar)", type: "text", required: true },
-  { key: "phone", label: "Mobile number", type: "tel", required: true, hint: "10 digits", pattern: "^[6-9]\\d{9}$", patternMessage: "Enter a 10 digit mobile number" },
+  { key: "phone", label: "Mobile number", type: "tel", required: true, mobile: true, hint: "10 digits", pattern: "^[6-9]\\d{9}$", patternMessage: "Enter a 10 digit mobile number" },
   { key: "dateOfBirth", label: "Date of birth", type: "date", required: true },
   { key: "address", label: "Current address", type: "textarea", required: true },
   { key: "emergencyName", label: "Emergency contact name", type: "text", required: true },
-  { key: "emergencyPhone", label: "Emergency contact number", type: "tel", required: true, pattern: "^[6-9]\\d{9}$", patternMessage: "Enter a 10 digit mobile number" },
+  { key: "emergencyPhone", label: "Emergency contact number", type: "tel", required: true, mobile: true, pattern: "^[6-9]\\d{9}$", patternMessage: "Enter a 10 digit mobile number" },
   { key: "aadhaarNumber", label: "Aadhaar number", type: "tel", required: true, hint: "12 digits", pattern: "^\\d{12}$", patternMessage: "Aadhaar is 12 digits, no spaces" },
   { key: "panNumber", label: "PAN number", type: "text", required: true, upper: true, pattern: "^[A-Z]{5}\\d{4}[A-Z]$", patternMessage: "PAN looks like ABCDE1234F" },
   { key: "bankName", label: "Bank name", type: "text", required: true },

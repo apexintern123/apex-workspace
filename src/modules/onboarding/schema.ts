@@ -10,9 +10,14 @@ export const detailsSchema = z.object(
         .string()
         .trim()
         .max(f.type === "textarea" ? 300 : 80, "Too long")
-        .transform((v) => (f.upper ? v.toUpperCase() : v))
+        .transform((v) => {
+          let out = f.upper ? v.toUpperCase() : v;
+          if (f.type === "tel") out = out.replace(/[\s-]/g, ""); // "1234 5678 9012" and "98765-43210" are fine
+          if (f.mobile) out = out.replace(/^(\+91|91(?=\d{10}$)|0(?=\d{10}$))/, "");
+          return out;
+        })
         .refine((v) => v !== "" || !f.required, `${f.label} is required`)
-        .refine((v) => v === "" || !f.pattern || new RegExp(f.pattern).test(v), f.patternMessage ?? `Check ${f.label}`),
+        .refine((v) => v === "" || !f.pattern || new RegExp(f.pattern).test(v), `${f.label}: ${f.patternMessage ?? "check this value"}`),
     ]),
   ),
 );
