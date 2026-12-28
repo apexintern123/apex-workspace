@@ -1,7 +1,7 @@
 import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
+import { PDFDocument, degrees, StandardFonts, rgb, type PDFFont } from "pdf-lib";
 import { formatDateKey } from "@/lib/time";
 import { rupeesInWords } from "@/lib/money";
 import { PAY_MODE_LABEL } from "../runs";
@@ -17,7 +17,7 @@ const GREY = rgb(0.45, 0.47, 0.55);
 const safe = (s: string) => s.replace(/[^\x20-\x7E]/g, "?");
 const money = (n: number) => new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 
-export async function renderSlip(d: SlipData): Promise<Uint8Array> {
+export async function renderSlip(d: SlipData, draft = false): Promise<Uint8Array> {
   const template = await readFile(path.join(process.cwd(), "src/assets/salary-slip-template.pdf"));
   const doc = await PDFDocument.load(template);
   const page = doc.getPage(0);
@@ -74,6 +74,11 @@ export async function renderSlip(d: SlipData): Promise<Uint8Array> {
     text(formatDateKey(d.paid.date), R, 1118, bold, 10);
   } else {
     text("Not paid yet", L, 1118, font, 10, GREY);
+  }
+  if (draft) {
+    const t = "DRAFT - NOT FINAL";
+    const size = 64;
+    page.drawText(t, { x: X(150), y: Y(720), size, font: bold, color: rgb(0.85, 0.1, 0.1), opacity: 0.25, rotate: degrees(35) });
   }
   return doc.save();
 }

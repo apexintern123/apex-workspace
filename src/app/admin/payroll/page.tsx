@@ -118,6 +118,11 @@ export default async function PayrollPage(props: { searchParams: Promise<{ month
                       <dd className="text-right text-red-700">{r.advance > 0 ? `− ${formatInr(r.advance)}` : formatInr(0)}</dd>
                     </dl>
                   )}
+                  {!run && r.net > 0 && (
+                    <a href={`/api/payroll/slip/${month}/${r.uid}?preview=1`} className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs font-medium text-brand-700 underline">
+                      <Download className="h-3.5 w-3.5" aria-hidden /> Preview slip (draft PDF)
+                    </a>
+                  )}
                   {run && r.net > 0 && (
                     <>
                       <PaidRow month={month} uid={r.uid} paid={run.paid[r.uid] ?? null} today={istDateKey(new Date())} />
