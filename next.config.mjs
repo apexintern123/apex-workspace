@@ -22,6 +22,7 @@ const nextConfig = {
   outputFileTracingIncludes: {
     "/api/payroll/slip/[month]/[uid]": ["./src/assets/salary-slip-template.pdf"],
     "/api/admin/offers/[id]/pdf": ["./src/assets/salary-slip-template.pdf"],
+    "/api/onboarding/rules": ["./src/assets/employee-rules-2027.pdf"],
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

@@ -116,7 +116,7 @@ export function OfferEditor({ offer, isAdmin }: { offer: OfferLetter | null; isA
           ) : (
             <label className={field}>
               Timings
-              <input name="workingHours" required defaultValue={offer && offer.workingHours !== FLEX ? offer.workingHours : "9:30 AM to 6:30 PM, Monday to Saturday"} className={`${input} mt-1`} />
+              <input name="workingHours" required defaultValue={offer && offer.workingHours !== FLEX ? offer.workingHours : "Mon to Fri 10:00 AM to 6:30 PM, Saturday 10:00 AM to 2:00 PM"} className={`${input} mt-1`} />
             </label>
           )}
           {type === "internship" ? (

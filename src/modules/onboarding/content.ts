@@ -50,22 +50,158 @@ export const DOCUMENTS: DocSpec[] = [
 export const MAX_FILE_BYTES = 700 * 1024;
 export const ALLOWED_MIME = ["image/jpeg", "image/png", "application/pdf"] as const;
 
-export const TERMS_VERSION = "sample-v1";
-export const TERMS_TITLE = "Terms and conditions of employment";
-export const TERMS: { heading: string; body: string }[] = [
-  { heading: "1. Working hours and attendance", body: "You must clock in and out every working day using the portal. Normal hours are 9:30 AM to 6:30 PM, Monday to Saturday. Arriving late more than 3 times in a month leads to salary deductions as set out in the payroll rules." },
-  { heading: "2. Forgetting to clock out", body: "If you forget to clock out, the first time in a month is a warning. From the second time, half a day's pay is deducted unless HR waives it after you send a correction request." },
-  { heading: "3. Leave", body: "Apply for leave in the portal before the day of leave. Leave is approved by HR and an administrator. Unapproved absence is unpaid." },
-  { heading: "4. Salary advance", body: "A salary advance is available after 3 months of service, up to one month's salary. The full amount is deducted from the next month's salary." },
-  { heading: "5. Confidentiality", body: "You will not share company, customer or product information with anyone outside the company, during or after your employment." },
-  { heading: "6. Company property and conduct", body: "Take care of any equipment you are given and return it when you leave. Treat colleagues and customers with respect. Serious misconduct can lead to immediate termination." },
+// The company's Employee Rules & Regulations 2027 (see src/assets/employee-rules-2027.pdf). Change the version when the text changes.
+export const TERMS_VERSION = "rules-2027-v1";
+export const TERMS_TITLE = "Employee Rules & Regulations 2027";
+export const TERMS: { heading: string; points: string[] }[] = [
+  {
+    heading: "1. Working days and office timings",
+    points: [
+      "Monday to Friday: 10:00 AM to 6:30 PM, with a 45-minute lunch break and a 30-minute tea break (75 minutes in total).",
+      "Saturday: 10:00 AM to 2:00 PM, a half-day. Sunday is the fixed weekly off.",
+      "Be present and ready to start at 10:00 AM on weekdays and Saturdays. Reporting after the start time may be recorded as late.",
+      "Take breaks at the time your reporting manager says, and return promptly. Do not extend breaks without approval.",
+      "Work on a weekly off or a public holiday needs prior authorisation and is compensated or adjusted as the law requires.",
+      "Legal limits on working hours, rest and overtime override this schedule.",
+    ],
+  },
+  {
+    heading: "2. Attendance and punctuality",
+    points: [
+      "Clocking in and out in the company attendance app is compulsory every working day, including Saturdays and approved field work.",
+      "Never ask someone else to mark your attendance, share your login, or change attendance records.",
+      "Report a missed punch, app failure, site visit or official duty outside the office to your manager and HR promptly, with details.",
+      "Late arrival, early departure, absence or long breaks must be explained and recorded through the proper process.",
+      "Repeated irregularities may lead to counselling, written warnings or other fair action after review.",
+    ],
+  },
+  {
+    heading: "3. Dress code and presentation",
+    points: [
+      "Clean, neat, modest and professional clothing is compulsory on all working days. Neat Indian traditional and ethnic wear is fully acceptable.",
+      "Men: formal shirt with trousers, collared shirt with chinos, blazer or suit, or a neat kurta with trousers. Clean, professional footwear.",
+      "Women: formal kurta with trousers or leggings, salwar-kameez, saree, formal suit, modest dress, or formal top with trousers or skirt. Clean, professional footwear.",
+      "Clothes must be clean, ironed and well fitted, with neat grooming.",
+      "Not permitted: sleeveless vests, beachwear, shorts, torn or distressed clothing, offensive slogans, transparent or excessively revealing clothing, very casual slippers or dirty footwear.",
+      "Client meetings and events: dress formally for the occasion. Site visits and installation: practical clothing, closed-toe shoes, and safety shoes, helmet, gloves or other protective equipment wherever required.",
+      "A first dress-code concern is normally handled with a reminder. Repeated non-compliance may lead to a written warning after you have had a chance to explain.",
+    ],
+  },
+  {
+    heading: "4. Workplace conduct",
+    points: [
+      "Treat colleagues, customers, suppliers and visitors with courtesy and respect. Abusive language, shouting, intimidation, bullying and disruptive behaviour are prohibited.",
+      "Keep your workstation and common areas clean. Eat only in designated areas.",
+      "Limit personal phone use to breaks and urgent matters. Avoid loud calls and videos at workstations.",
+      "Follow reasonable instructions from authorised managers and respect reporting lines.",
+      "Do not sleep, gamble, use intoxicants or do anything unlawful or unsafe on company premises or during official duty.",
+      "Smoking or vaping is prohibited inside the office and wherever the law or site rules prohibit it.",
+    ],
+  },
+  {
+    heading: "5. Company systems, data and confidentiality",
+    points: [
+      "Use company devices, software, email, internet, passwords and records responsibly and only for authorised work.",
+      "Do not install unapproved software, share passwords, access unauthorised files or connect unsafe devices.",
+      "Customer details, quotations, pricing, project drawings, technical information, vendor terms, employee records and business plans are confidential.",
+      "Do not copy, publish, disclose, sell or pass on confidential information. Report any suspected loss or disclosure immediately.",
+      "Confidentiality continues after your employment ends, to the extent the law and valid agreements allow.",
+    ],
+  },
+  {
+    heading: "6. Client handling, sales and approvals",
+    points: [
+      "Give customers accurate information. Do not make false or unauthorised promises about pricing, delivery, installation, specifications, warranty or service timelines.",
+      "Discounts, credit periods, special pricing, refunds and commercial commitments need approval from an authorised person.",
+      "Never ask customers to pay into a personal bank account or collect company money through personal channels. Use approved company payment channels only.",
+      "Pass customer complaints and escalations to the responsible team without delay.",
+      "Do not divert company customers, dealers, suppliers or business opportunities for personal gain.",
+    ],
+  },
+  {
+    heading: "7. Company property, inventory and assets",
+    points: [
+      "Use company laptops, phones, tools, samples, documents, keys, ID cards and access carefully and only for authorised purposes.",
+      "Do not take or transfer company property, inventory or samples without approval and an issue record.",
+      "Report loss, damage, malfunction or suspected theft promptly. Deliberate damage, theft, fraud or misuse may lead to investigation and disciplinary or legal action.",
+      "Return all company assets, records and access when asked or when you leave. Any recovery for proven loss follows an evidence-based procedure and the law. Arbitrary deductions are not allowed.",
+    ],
+  },
+  {
+    heading: "8. Leave",
+    points: [
+      "Casual leave: 8 paid days per calendar year, credited 2 days each quarter. Unused casual leave lapses at year-end, subject to law.",
+      "Earned or privilege leave: for qualifying employees, 1 day for every 20 days worked in the previous year (240 or more days completed), credited the following year, as per law.",
+      "Sick leave: 6 paid days per calendar year, pro-rated for part-year service. HR may ask for a medical certificate for more than 2 consecutive working days.",
+      "Maternity benefit is as the Maternity Benefit Act provides for eligible women employees. The company will not deny or reduce it.",
+      "Request planned leave through the HR process and get approval before it begins. For planned earned leave, apply at least 15 days ahead where practicable.",
+      "Report sickness or emergency absence to your manager and HR as early as you can. Do not assume leave is approved just because you applied.",
+    ],
+  },
+  {
+    heading: "9. Permission, early departure and field duty",
+    points: [
+      "Get your manager's approval before leaving the premises during working hours or leaving early, and record the movement as required.",
+      "Field visits, site inspections and client meetings must be assigned or approved. Record field attendance and submit visit reports, photographs, measurements and client feedback.",
+      "Follow site safety instructions, use required protective equipment, and report accidents, hazards, disputes and technical incidents promptly.",
+      "Travel claims must be genuine, backed by bills or receipts, and submitted on time. Personal expenses are not reimbursable.",
+    ],
+  },
+  {
+    heading: "10. Social media and representing the company",
+    points: [
+      "Only authorised people may post official company announcements or run official company accounts.",
+      "Do not post confidential information, customer details, internal documents or non-public project information on personal or public platforms.",
+      "Use company logos, product photos, customer photos and project videos only with proper permission.",
+      "Do not present yourself as a company spokesperson or make commitments for the company without authority.",
+    ],
+  },
+  {
+    heading: "11. Respectful workplace, harassment and complaints",
+    points: [
+      "Sexual harassment, bullying, intimidation, discrimination, threats, violence, unwanted personal advances and retaliation for good-faith complaints are prohibited.",
+      "Complaints are handled promptly, fairly and confidentially, and everyone involved gets a fair chance to be heard.",
+      "Sexual harassment complaints are handled under the POSH Act through the Internal Committee or other required mechanism.",
+      "No one is penalised for making a complaint in good faith.",
+    ],
+  },
+  {
+    heading: "12. Performance and disciplinary process",
+    points: [
+      "Performance may be reviewed against attendance, task completion, quality, productivity, customer feedback, teamwork and role targets.",
+      "Managers set expectations, give feedback and allow reasonable time to improve. A documented improvement plan may be used.",
+      "Alleged violations are judged on seriousness, frequency, evidence and explanation, and you get a fair chance to respond.",
+      "Late arrival or missed punch: reminder, correction request or counselling first; written warning and attendance review if repeated.",
+      "Dress-code or break-time violation: reminder or counselling first; written warning after review if repeated.",
+      "Unauthorised absence or leaving early: explanation and attendance review first; further proportionate action after review if repeated.",
+      "Negligence or incomplete work: feedback and coaching first; an improvement plan or warning if repeated.",
+      "False records, data leakage or serious misconduct: formal investigation, then major action including termination or legal action where justified.",
+      "No arbitrary fixed fine or automatic salary deduction is imposed. Any recovery or deduction must be lawful, backed by evidence and follow the proper procedure.",
+    ],
+  },
+  {
+    heading: "13. Resignation, notice period and handover",
+    points: [
+      "Submit your resignation in writing to HR or authorised management.",
+      "The standard notice period is 30 calendar days, unless your appointment letter or the law says otherwise.",
+      "Management may waive or shorten the notice period in writing. Any notice pay or recovery must be allowed by your employment terms and the law.",
+      "Hand over active client matters, quotations, projects, records, assets and access credentials in an orderly way.",
+      "Final wages, statutory dues and service documents are processed within the legal timelines.",
+    ],
+  },
+  {
+    heading: "14. Policy administration and acknowledgement",
+    points: [
+      "Management may issue reasonable written instructions and update this policy going forward. No update removes accrued legal or contractual entitlements.",
+      "If any rule conflicts with the law, the law prevails.",
+      "By ticking \"I agree\", you confirm that you have received and read these Employee Rules & Regulations and agree to follow them, subject to the law and your employment terms.",
+    ],
+  },
 ];
 
 export type QuizQuestion = { question: string; options: string[] };
 export const QUIZ: QuizQuestion[] = [
-  { question: "What are the normal working hours?", options: ["8:00 AM to 5:00 PM", "9:30 AM to 6:30 PM, Monday to Saturday", "10:00 AM to 7:00 PM, Monday to Friday"] },
-  { question: "What happens the first time in a month you forget to clock out?", options: ["Half a day's pay is cut", "Nothing at all", "It is a warning"] },
-  { question: "When can you ask for a salary advance?", options: ["From the first day", "After 3 months of service", "After 1 year of service"] },
-  { question: "How is a salary advance repaid?", options: ["In 6 monthly parts", "Cut in full from the next month's salary", "You pay it back in cash"] },
-  { question: "Can you share customer information with people outside the company?", options: ["Yes, if they ask politely", "Only after you leave", "No, never"] },
+  { question: "What are the office timings from Monday to Friday?", options: ["9:30 AM to 6:00 PM", "10:00 AM to 6:30 PM", "10:00 AM to 2:00 PM"] },
+  { question: "Who is allowed to mark your attendance?", options: ["Only you, never anyone else", "A colleague, if you are busy", "Your manager, on your behalf"] },
+  { question: "Can you share customer details or quotations with people outside the company?", options: ["Yes, if the person asks politely", "Only after you leave the company", "No, this information is confidential"] },
 ];

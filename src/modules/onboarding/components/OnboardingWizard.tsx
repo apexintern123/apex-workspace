@@ -277,19 +277,26 @@ function TermsStep({ view, call, busy }: { view: OnboardingView; call: Api; busy
       {view.failedAttempts > 0 && (
         <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">Some quiz answers were wrong. Read the terms again carefully, then try the quiz again.</p>
       )}
+      <a href="/api/onboarding/rules" target="_blank" rel="noreferrer" className="mb-3 inline-block text-sm font-medium text-brand-700 underline">
+        Open the official PDF
+      </a>
       <div
         ref={box}
         onScroll={(e) => {
           const el = e.currentTarget;
           if (el.scrollTop + el.clientHeight >= el.scrollHeight - 8) setAtEnd(true);
         }}
-        className="max-h-80 space-y-4 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-3"
+        className="max-h-[28rem] space-y-5 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-3"
         tabIndex={0}
       >
         {TERMS.map((t) => (
           <section key={t.heading}>
             <h3 className="font-semibold text-navy-900">{t.heading}</h3>
-            <p className="mt-1 leading-6">{t.body}</p>
+            <ul className="mt-1 list-disc space-y-1.5 pl-5 leading-6">
+              {t.points.map((pt) => (
+                <li key={pt}>{pt}</li>
+              ))}
+            </ul>
           </section>
         ))}
       </div>
