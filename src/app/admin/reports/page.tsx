@@ -3,9 +3,18 @@ import { Download } from "lucide-react";
 import { requireStaffPage } from "@/lib/auth/guards";
 import { listEmployees } from "@/modules/employees/server/service";
 import { loadReport, MAX_RANGE_DAYS } from "@/modules/reports/server/data";
+import { computeKpi, KPI_WEIGHTS, type KpiBand } from "@/modules/reports/kpi";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { btn, card, input } from "@/components/ui/styles";
 import { daysInRange, formatDuration, istDateKey, monthStartKey, shiftDateKey, weekStartKey } from "@/lib/time";
+
+const BAND_STYLE: Record<KpiBand, string> = {
+  Excellent: "bg-emerald-50 text-emerald-700",
+  Good: "bg-sky-50 text-sky-700",
+  "Needs improvement": "bg-amber-50 text-amber-800",
+  Poor: "bg-red-50 text-red-700",
+};
+const pct = (p: number | null) => (p === null ? "no data" : `${Math.round(p * 100)}%`);
 
 type Search = { from?: string; to?: string; emp?: string };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -134,7 +143,9 @@ export default async function ReportsPage(props: { searchParams: Promise<Search>
             <p className={`${card} px-4 py-8 text-center text-sm text-slate-500`}>No employees to report on.</p>
           ) : (
             <ul className={`${card} divide-y divide-slate-200`}>
-              {report.employees.map((e) => (
+              {report.employees.map((e) => {
+                const kpi = computeKpi(e, report.sessionList);
+                return (
                 <li key={e.worker.uid} className="px-4 py-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -147,12 +158,25 @@ export default async function ReportsPage(props: { searchParams: Promise<Search>
                     </div>
                     <p className="shrink-0 text-sm font-semibold text-navy-900">{formatDuration(e.totalSeconds)}</p>
                   </div>
+                  <div className="mt-2 rounded-lg bg-slate-50 p-3 text-sm">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-medium text-navy-900">KPI {kpi.score === null ? "not available yet" : `${kpi.score} / 100`}</p>
+                      {kpi.band && <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${BAND_STYLE[kpi.band]}`}>{kpi.band}</span>}
+                    </div>
+                    <p className="mt-1 text-slate-600">
+                      Tasks {kpi.tasksDone} of {kpi.tasksPlanned} done ({pct(kpi.tasksPart)}, {KPI_WEIGHTS.tasks} pts) · On-time attendance {pct(kpi.attendancePart)} ({KPI_WEIGHTS.attendance} pts) · To-do list entered {pct(kpi.listsPart)} ({KPI_WEIGHTS.lists} pts)
+                    </p>
+                  </div>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
           <p className="mt-4 text-xs text-slate-400">
             Late means arriving after {report.settings.lateAfter} plus {report.settings.graceMinutes} minutes. Change this in Settings.
+          </p>
+          <p className="mt-1 text-xs text-slate-400">
+            KPI: tasks done {KPI_WEIGHTS.tasks}, on-time attendance {KPI_WEIGHTS.attendance}, to-do list entered {KPI_WEIGHTS.lists}. 90+ excellent, 75 to 89 good, 60 to 74 needs improvement, below 60 poor. Only tasks marked at clock-out count.
           </p>
         </>
       )}

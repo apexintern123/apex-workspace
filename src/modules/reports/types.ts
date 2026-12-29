@@ -17,6 +17,8 @@ export type SessionInput = {
   missed?: boolean;
   /** HR or an admin waived the penalty for this forgotten clock-out. */
   waived?: boolean;
+  /** The day's to-do list; `done` is null until clock-out. */
+  tasks?: { done: boolean | null }[];
 };
 
 export type WorkerInput = {

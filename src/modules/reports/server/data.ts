@@ -54,6 +54,7 @@ export async function loadReport({ from, to, uid }: Params): Promise<Result> {
         lateExcused: x.lateExcused === true,
         missed: x.missedClockOut === true,
         waived: x.penaltyWaived === true,
+        tasks: Array.isArray(x.tasks) ? (x.tasks as { done?: unknown }[]).map((t) => ({ done: typeof t.done === "boolean" ? t.done : null })) : [],
       };
     });
 
