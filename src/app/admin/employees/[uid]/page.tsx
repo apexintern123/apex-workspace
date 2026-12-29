@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, FolderOpen } from "lucide-react";
 import { requireStaffPage } from "@/lib/auth/guards";
 import { ROLE_LABEL } from "@/types";
 import { getEmployee } from "@/modules/employees/server/service";
@@ -12,6 +12,7 @@ import { RoleForm } from "@/modules/employees/components/RoleForm";
 import { FlexibleForm } from "@/modules/employees/components/FlexibleForm";
 import { SalaryForm } from "@/modules/employees/components/SalaryForm";
 import { card } from "@/components/ui/styles";
+import { adminDb } from "@/lib/firebase/admin";
 
 export default async function EmployeePage(props: { params: Promise<{ uid: string }> }) {
   const params = await props.params;
@@ -24,6 +25,8 @@ export default async function EmployeePage(props: { params: Promise<{ uid: strin
   const canEditPay = employee.role !== "admin" && (me.role === "admin" || me.uid !== employee.uid);
   const history = await listSessionsForAdmin(params.uid, 60);
   const active = employee.employmentStatus === "active";
+  // People who joined through onboarding have their details and documents on file.
+  const hasJoiningFile = (await adminDb().collection("onboarding").doc(params.uid).get()).exists;
 
   const rows: [string, string][] = [
     ["Employee ID", employee.employeeId],
@@ -53,6 +56,17 @@ export default async function EmployeePage(props: { params: Promise<{ uid: strin
           </div>
         ))}
       </dl>
+
+      {hasJoiningFile ? (
+        <Link href={`/admin/onboarding/${employee.uid}`} className={`${card} mb-6 flex min-h-14 items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-brand-700 hover:bg-brand-50`}>
+          <span className="flex items-center gap-2">
+            <FolderOpen className="h-4 w-4" aria-hidden /> Documents and joining details
+          </span>
+          <span aria-hidden>Open</span>
+        </Link>
+      ) : (
+        <p className={`${card} mb-6 px-4 py-3 text-sm text-slate-500`}>No joining documents on file. This person joined before onboarding was added.</p>
+      )}
 
       {me.role === "admin" && <RoleForm uid={employee.uid} role={employee.role} isSelf={me.uid === employee.uid} />}
       {canEditPay && <FlexibleForm uid={employee.uid} flexible={employee.flexibleHours} />}
