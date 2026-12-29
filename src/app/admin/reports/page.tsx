@@ -164,7 +164,7 @@ export default async function ReportsPage(props: { searchParams: Promise<Search>
                       {kpi.band && <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${BAND_STYLE[kpi.band]}`}>{kpi.band}</span>}
                     </div>
                     <p className="mt-1 text-slate-600">
-                      Tasks {kpi.tasksDone} of {kpi.tasksPlanned} done ({pct(kpi.tasksPart)}, {KPI_WEIGHTS.tasks} pts) · On-time attendance {pct(kpi.attendancePart)} ({KPI_WEIGHTS.attendance} pts) · To-do list entered {pct(kpi.listsPart)} ({KPI_WEIGHTS.lists} pts)
+                      Tasks {kpi.tasksDone} of {kpi.tasksPlanned} done ({pct(kpi.tasksPart)}, {KPI_WEIGHTS.tasks} pts) · On-time attendance {pct(kpi.attendancePart)} ({KPI_WEIGHTS.attendance} pts)
                     </p>
                   </div>
                 </li>
@@ -176,7 +176,7 @@ export default async function ReportsPage(props: { searchParams: Promise<Search>
             Late means arriving after {report.settings.lateAfter} plus {report.settings.graceMinutes} minutes. Change this in Settings.
           </p>
           <p className="mt-1 text-xs text-slate-400">
-            KPI: tasks done {KPI_WEIGHTS.tasks}, on-time attendance {KPI_WEIGHTS.attendance}, to-do list entered {KPI_WEIGHTS.lists}. 90+ excellent, 75 to 89 good, 60 to 74 needs improvement, below 60 poor. Only tasks marked at clock-out count.
+            KPI: tasks done {KPI_WEIGHTS.tasks}, on-time attendance {KPI_WEIGHTS.attendance}. 90+ excellent, 75 to 89 good, 60 to 74 needs improvement, below 60 poor. Only tasks marked at clock-out count.
           </p>
         </>
       )}
