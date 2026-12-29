@@ -29,14 +29,21 @@ export const DETAIL_FIELDS: DetailField[] = [
   { key: "ifsc", label: "IFSC code", type: "text", required: true, upper: true, pattern: "^[A-Z]{4}0[A-Z0-9]{6}$", patternMessage: "IFSC looks like HDFC0001234" },
 ];
 
-export type DocSpec = { key: string; label: string; hint: string; required: boolean };
+export type DocSpec = {
+  key: string;
+  label: string;
+  hint: string;
+  required: boolean;
+  /** Typed fields the reviewer should compare against this document. */
+  compare: string[];
+};
 
 export const DOCUMENTS: DocSpec[] = [
-  { key: "aadhaar", label: "Aadhaar card", hint: "Front and back in one photo or PDF", required: true },
-  { key: "pan", label: "PAN card", hint: "Clear photo or PDF", required: true },
-  { key: "photo", label: "Passport-size photo", hint: "Recent, plain background", required: true },
-  { key: "bank", label: "Bank passbook or cancelled cheque", hint: "Page showing name, account number and IFSC", required: true },
-  { key: "education", label: "Highest education certificate", hint: "Optional", required: false },
+  { key: "aadhaar", label: "Aadhaar card", hint: "Front and back in one photo or PDF", required: true, compare: ["fullName", "aadhaarNumber", "dateOfBirth", "address"] },
+  { key: "pan", label: "PAN card", hint: "Clear photo or PDF", required: true, compare: ["fullName", "panNumber", "dateOfBirth"] },
+  { key: "photo", label: "Passport-size photo", hint: "Recent, plain background", required: true, compare: ["fullName"] },
+  { key: "bank", label: "Bank passbook or cancelled cheque", hint: "Page showing name, account number and IFSC", required: true, compare: ["fullName", "bankName", "bankAccount", "ifsc"] },
+  { key: "education", label: "Highest education certificate", hint: "Optional", required: false, compare: ["fullName"] },
 ];
 
 /** Photos are shrunk on the phone; PDFs can't be, so they must be small. */

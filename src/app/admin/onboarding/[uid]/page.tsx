@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { card } from "@/components/ui/styles";
 import { formatIst } from "@/lib/time";
 import { DETAIL_FIELDS, DOCUMENTS } from "@/modules/onboarding/content";
+import { DocumentCard } from "@/modules/onboarding/components/DocumentCard";
 import { ReviewActions } from "@/modules/onboarding/components/ReviewActions";
 import { getReview } from "@/modules/onboarding/server/service";
 
@@ -40,20 +41,22 @@ export default async function OnboardingReviewPage(props: { params: Promise<{ ui
         </section>
 
         <section className={`${card} p-4`}>
-          <h2 className="mb-3 text-sm font-semibold text-navy-900">Documents</h2>
+          <h2 className="mb-1 text-sm font-semibold text-navy-900">Documents</h2>
+          <p className="mb-2 text-xs text-slate-500">Tap Compare to see each document next to what the person typed.</p>
           <ul className="divide-y divide-slate-100 text-sm">
             {DOCUMENTS.map((d) => {
               const up = r.uploaded.find((u) => u.key === d.key);
+              if (up) {
+                const typed = d.compare.flatMap((k) => {
+                  const f = DETAIL_FIELDS.find((x) => x.key === k);
+                  return f ? [{ label: f.label, value: r.details?.[k] ?? "", spaced: k === "aadhaarNumber" }] : [];
+                });
+                return <DocumentCard key={d.key} uid={uid} docKey={d.key} label={d.label} mime={up.mime} typed={typed} />;
+              }
               return (
-                <li key={d.key} className="flex items-center justify-between gap-3 py-2">
+                <li key={d.key} className="flex items-center justify-between gap-3 py-3">
                   <span className="text-slate-700">{d.label}</span>
-                  {up ? (
-                    <a href={`/api/admin/onboarding/${uid}/doc/${d.key}`} target="_blank" rel="noreferrer" className={link}>
-                      View
-                    </a>
-                  ) : (
-                    <span className={d.required ? "text-red-700" : "text-slate-400"}>{d.required ? "Missing" : "Not provided"}</span>
-                  )}
+                  <span className={d.required ? "text-red-700" : "text-slate-400"}>{d.required ? "Missing" : "Not provided"}</span>
                 </li>
               );
             })}

@@ -20,7 +20,7 @@ export type OnboardingView = {
   status: OnboardingStatus;
   step: Step;
   details: OnboardingDetails | null;
-  uploaded: { key: string; name: string; size: number }[];
+  uploaded: { key: string; name: string; size: number; mime: string }[];
   offer: { refNo: string; signed: boolean } | null;
   termsAccepted: boolean;
   failedAttempts: number;
@@ -57,7 +57,7 @@ export async function getOnboarding(uid: string, email: string): Promise<Onboard
   const x = (await ref.get()).data() ?? {};
   const status = (x.status as OnboardingStatus) ?? "in_progress";
   const uploadedSnap = await docsCol().where("uid", "==", uid).get();
-  const uploaded = uploadedSnap.docs.map((d) => ({ key: String(d.data().key), name: String(d.data().name ?? ""), size: Number(d.data().size ?? 0) }));
+  const uploaded = uploadedSnap.docs.map((d) => ({ key: String(d.data().key), name: String(d.data().name ?? ""), size: Number(d.data().size ?? 0), mime: String(d.data().mime ?? "") }));
   const offer = await offerForEmail(email);
   const termsAccepted = x.termsVersion === TERMS_VERSION && Boolean(x.termsAcceptedAt);
 
@@ -197,7 +197,7 @@ export async function getReview(uid: string): Promise<ReviewView | null> {
   const user = await adminDb().collection("users").doc(uid).get();
   const email = String(pending.data()?.email ?? user.data()?.email ?? "");
   const name = String(pending.data()?.name ?? user.data()?.name ?? email);
-  const uploaded = (await docsCol().where("uid", "==", uid).get()).docs.map((d) => ({ key: String(d.data().key), name: String(d.data().name ?? ""), size: Number(d.data().size ?? 0) }));
+  const uploaded = (await docsCol().where("uid", "==", uid).get()).docs.map((d) => ({ key: String(d.data().key), name: String(d.data().name ?? ""), size: Number(d.data().size ?? 0), mime: String(d.data().mime ?? "") }));
   const offer = email ? await offerForEmail(email) : null;
   return {
     uid, email, name,
