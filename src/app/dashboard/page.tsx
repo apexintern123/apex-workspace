@@ -50,6 +50,7 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
       <ClockPanel
         name={user.name}
         activeSince={state.active?.clockInAt ?? null}
+        activeTasks={state.active?.tasks ?? []}
         completedSeconds={state.completedSeconds}
         serverNow={state.serverNow}
       />

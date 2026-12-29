@@ -5,7 +5,8 @@ import { ApiError } from "@/lib/api/http";
 import { tsToIso } from "@/lib/firebase/serialize";
 import { istDateKey, secondsBetween } from "@/lib/time";
 import type { AttendanceStatus } from "@/types";
-import type { SessionRow } from "../types";
+import type { ClockInInput, ClockOutInput } from "@/lib/validation/attendance";
+import type { SessionRow, TaskItem } from "../types";
 
 type Worker = { uid: string; name: string; employeeId: string };
 
@@ -17,6 +18,11 @@ export function toRow(id: string, x: DocumentData): SessionRow {
     durationSeconds: typeof x.durationSeconds === "number" ? x.durationSeconds : null,
     status: x.status as AttendanceStatus,
     dateKey: String(x.dateKey ?? ""),
+    tasks: Array.isArray(x.tasks)
+      ? (x.tasks as { text?: unknown; done?: unknown }[]).map((t): TaskItem => ({ text: String(t.text ?? ""), done: typeof t.done === "boolean" ? t.done : null }))
+      : [],
+    extraWork: String(x.extraWork ?? ""),
+    endNote: String(x.endNote ?? ""),
   };
 }
 
@@ -61,7 +67,7 @@ export async function settleStaleSession(uid: string): Promise<boolean> {
  * A transaction on activeSessions/{uid} guarantees one open session per employee,
  * even if two requests arrive at the same instant.
  */
-export async function clockIn(worker: Worker) {
+export async function clockIn(worker: Worker, input: ClockInInput) {
   await settleStaleSession(worker.uid);
   const db = adminDb();
   const now = new Date();
@@ -82,6 +88,7 @@ export async function clockIn(worker: Worker) {
       durationSeconds: null,
       status: "WORKING",
       dateKey: istDateKey(now),
+      tasks: input.tasks.map((text) => ({ text, done: null })),
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });
@@ -100,7 +107,7 @@ export async function clockIn(worker: Worker) {
 }
 
 /** Clock out. Duration is the difference between two server-side timestamps. */
-export async function clockOut(worker: Worker) {
+export async function clockOut(worker: Worker, input: ClockOutInput) {
   await settleStaleSession(worker.uid);
   const db = adminDb();
   const now = new Date();
@@ -120,10 +127,22 @@ export async function clockOut(worker: Worker) {
     const clockInAt = (attendance.data()?.clockInAt as Timestamp).toDate();
     const durationSeconds = secondsBetween(clockInAt, now);
 
+    // Finish list: every planned task must be marked done or not done. Sessions from before this
+    // feature have no list and are not asked for one.
+    const planned = (Array.isArray(attendance.data()?.tasks) ? attendance.data()?.tasks : []) as { text: string }[];
+    if (input.done.length !== planned.length) throw new ApiError(400, "Mark every task on today's list as done or not done.");
+    const tasks = planned.map((t, i) => ({ text: String(t.text), done: input.done[i] }));
+    if (tasks.some((t) => !t.done) && input.note.length < 3) {
+      throw new ApiError(400, "Some tasks are not done. Write a short note for the admin saying why.");
+    }
+
     tx.update(attendanceRef, {
       clockOutAt: Timestamp.fromDate(now),
       durationSeconds,
       status: "COMPLETED",
+      tasks,
+      extraWork: input.extra,
+      endNote: input.note,
       updatedAt: FieldValue.serverTimestamp(),
     });
     tx.delete(activeRef);

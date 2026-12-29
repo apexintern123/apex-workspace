@@ -39,7 +39,8 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
  *  - Day rate = monthly salary / working days in the month (weekly offs excluded).
  *  - Present = 1 day. First clock-in after the half-day time = 0.5 day, no further penalty.
  *  - Late before that: 1% of one day's pay per started 30 minutes after the cutoff.
- *  - Last clock-out after 7:00 pm: +1% of one day's pay per full 30 minutes.
+ *  - Overtime, per full hour at 2% of one day's pay: Mon-Fri after 6:45 pm, Saturday after 2:15 pm,
+ *    and every hour worked on a weekly off (Sunday).
  *  - Flexible people are paid every working day from joining until today, with no penalty or overtime.
  *  - Approved paid leave counts as a worked day; unpaid leave is not paid and not absent.
  *  - Approved expense claims are added on top, as reimbursement, in the month they were approved.
@@ -75,8 +76,12 @@ export function computePayroll(
     const missedPenalized = [...outcomes.values()].filter((o) => o === "cut").length;
 
     for (const cell of e.days) {
-      if (isOff(cell.date)) continue;
       const worked = cell.status === "PRESENT" || cell.status === "LATE";
+      if (isOff(cell.date)) {
+        // Work on a weekly off is all overtime, hour by hour (not for flexible people).
+        if (worked && !e.worker.flexible) overtimeSlots += Math.floor(cell.seconds / 60 / R.overtimeSlotMinutes);
+        continue;
+      }
 
       if (e.worker.flexible) {
         const eligible = e.worker.active ? cell.date >= e.worker.joiningDate && cell.date <= report.todayKey : worked;
@@ -107,7 +112,9 @@ export function computePayroll(
 
       if (cell.lastOut) {
         const outMinutes = istDateKey(cell.lastOut) === cell.date ? istMinutesOfDay(cell.lastOut) : 1440;
-        if (outMinutes > R.overtimeAfterMinutes) overtimeSlots += Math.floor((outMinutes - R.overtimeAfterMinutes) / R.slotMinutes);
+        const isSaturday = new Date(`${cell.date}T00:00:00Z`).getUTCDay() === 6;
+        const after = isSaturday ? R.saturdayOvertimeAfterMinutes : R.overtimeAfterMinutes;
+        if (outMinutes > after) overtimeSlots += Math.floor((outMinutes - after) / R.overtimeSlotMinutes);
       }
     }
 

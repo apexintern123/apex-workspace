@@ -17,3 +17,20 @@ export const addSessionSchema = z.object({
   reason,
 });
 export type AddSessionInput = z.infer<typeof addSessionSchema>;
+
+/** Today's to-do list, compulsory at clock-in. */
+export const clockInSchema = z.object({
+  tasks: z
+    .array(z.string().trim().min(2, "Each task needs a few words").max(200, "Keep each task under 200 characters"))
+    .min(1, "Add at least one task for today")
+    .max(20, "Up to 20 tasks"),
+});
+export type ClockInInput = z.infer<typeof clockInSchema>;
+
+/** Finish list, compulsory at clock-out: one yes/no per planned task, plus extra work and a note for the admin. */
+export const clockOutSchema = z.object({
+  done: z.array(z.boolean()).max(20),
+  extra: z.string().trim().max(500).optional().default(""),
+  note: z.string().trim().max(1000).optional().default(""),
+});
+export type ClockOutInput = z.infer<typeof clockOutSchema>;

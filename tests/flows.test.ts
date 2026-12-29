@@ -94,6 +94,21 @@ d("server flows (emulator)", () => {
     expect((await advanceEligibility(WORKER)).ok).toBe(false); // last one not cut yet
   });
 
+  it("clock-in needs a to-do list and clock-out needs every task marked", async () => {
+    const { clockIn, clockOut } = await import("@/modules/attendance/server/service");
+    const w = { uid: NEWBIE, name: "W2", employeeId: "EMP-w2" };
+    await clockIn(w, { tasks: ["Call 3 clients", "Send quotation"] });
+    await expect(clockOut(w, { done: [true], extra: "", note: "" })).rejects.toThrow(/every task/);
+    await expect(clockOut(w, { done: [true, false], extra: "", note: "" })).rejects.toThrow(/short note/);
+    await clockOut(w, { done: [true, false], extra: "Fixed a router", note: "Client was away" });
+    const snap = await db.collection("attendance").where("uid", "==", NEWBIE).get();
+    const row = snap.docs[0].data();
+    expect(row.tasks).toEqual([{ text: "Call 3 clients", done: true }, { text: "Send quotation", done: false }]);
+    expect(row.extraWork).toBe("Fixed a router");
+    expect(row.endNote).toBe("Client was away");
+    await db.collection("attendance").doc(snap.docs[0].id).delete();
+  });
+
   it("a forgotten clock-out is closed and flagged, corrected by HR, and the waiver sticks", async () => {
     const { settleStaleSession } = await import("@/modules/attendance/server/service");
     const { createCorrection, decideCorrection, listPendingCorrections, listMissedToFix } = await import("@/modules/corrections/server/service");

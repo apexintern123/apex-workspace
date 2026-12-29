@@ -1,5 +1,7 @@
 import type { AttendanceStatus } from "@/types";
 
+export type TaskItem = { text: string; done: boolean | null };
+
 export type SessionRow = {
   id: string;
   clockInAt: string;
@@ -7,6 +9,10 @@ export type SessionRow = {
   durationSeconds: number | null;
   status: AttendanceStatus;
   dateKey: string;
+  /** Today's to-do list from clock-in; `done` is filled at clock-out. */
+  tasks: TaskItem[];
+  extraWork: string;
+  endNote: string;
 };
 
 export type AdminSessionRow = SessionRow & {

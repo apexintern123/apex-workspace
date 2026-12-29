@@ -29,7 +29,8 @@ const pay = (
 const everyWorkingDay = (inT: string, outT: string) =>
   Array.from({ length: 31 }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}`)
     .filter((d) => new Date(`${d}T00:00:00Z`).getUTCDay() !== 0)
-    .map((d) => session(d, inT, outT));
+    // Saturday is a half day that finishes at 2:00 pm, so nobody stays past 2:15 and earns overtime by accident.
+    .map((d) => session(d, inT, new Date(`${d}T00:00:00Z`).getUTCDay() === 6 ? "14:00" : outT));
 
 describe("payroll", () => {
   it("pays full salary for full attendance, no late or overtime", () => {
@@ -65,11 +66,27 @@ describe("payroll", () => {
     expect(r.earned).toBe(500);
   });
 
-  it("adds 1% per full 30 minutes after 7:00 pm", () => {
-    const r = pay(worker(), [session("2026-12-01", "09:30", "20:10")]); // 70 min -> 2 blocks
+  it("adds 2% per full hour after 6:45 pm on weekdays", () => {
+    const r = pay(worker(), [session("2026-12-01", "09:30", "20:50")]); // 125 min after 6:45 -> 2 hours
     expect(r.overtimeSlots).toBe(2);
-    expect(r.overtime).toBe(20);
-    expect(pay(worker(), [session("2026-12-01", "09:30", "19:29")]).overtimeSlots).toBe(0);
+    expect(r.overtime).toBe(40);
+    expect(pay(worker(), [session("2026-12-01", "09:30", "19:44")]).overtimeSlots).toBe(0);
+    expect(pay(worker(), [session("2026-12-01", "09:30", "19:45")]).overtimeSlots).toBe(1);
+  });
+
+  it("Saturday overtime starts after 2:15 pm, per full hour", () => {
+    const sat = "2026-12-05";
+    expect(pay(worker(), [session(sat, "10:00", "14:15")]).overtimeSlots).toBe(0);
+    expect(pay(worker(), [session(sat, "10:00", "15:15")]).overtimeSlots).toBe(1);
+    expect(pay(worker(), [session(sat, "10:00", "16:40")]).overtimeSlots).toBe(2);
+  });
+
+  it("Sunday work is all overtime, per full hour, and earns no day's pay", () => {
+    const r = pay(worker(), [session("2026-12-06", "10:00", "14:30")]); // 4.5 h -> 4
+    expect(r.overtimeSlots).toBe(4);
+    expect(r.overtime).toBe(80);
+    expect(r.payableDays).toBe(0);
+    expect(pay(worker({ flexible: true }), [session("2026-12-06", "10:00", "14:30")]).overtimeSlots).toBe(0);
   });
 
   it("a forgiven late day has no penalty and no half day", () => {

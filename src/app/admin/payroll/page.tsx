@@ -105,7 +105,7 @@ export default async function PayrollPage(props: { searchParams: Promise<{ month
                       <dd className="text-right">{formatInr(r.earned)}</dd>
                       <dt className="text-slate-500">Late deduction ({r.lateSlots} × {R.latePenaltyPercent}%)</dt>
                       <dd className="text-right text-red-700">{r.latePenalty > 0 ? `− ${formatInr(r.latePenalty)}` : formatInr(0)}</dd>
-                      <dt className="text-slate-500">Overtime ({r.overtimeSlots} × {R.overtimePercent}%)</dt>
+                      <dt className="text-slate-500">Overtime ({r.overtimeSlots} h × {R.overtimePercent}%)</dt>
                       <dd className="text-right text-emerald-700">{r.overtime > 0 ? `+ ${formatInr(r.overtime)}` : formatInr(0)}</dd>
                       <dt className="text-slate-500">
                         Missed clock-out ({r.missedCount}
@@ -145,7 +145,8 @@ export default async function PayrollPage(props: { searchParams: Promise<{ month
                 started. After {clock12(R.halfDayAfterMinutes)} it is a half day instead.
               </li>
               <li>
-                Clock out after {clock12(R.overtimeAfterMinutes)}: {R.overtimePercent}% of one day&rsquo;s pay is added for every full {R.slotMinutes} minutes.
+                Overtime: {R.overtimePercent}% of one day&rsquo;s pay is added for every full hour after {clock12(R.overtimeAfterMinutes)} Monday to Friday and after{" "}
+                {clock12(R.saturdayOvertimeAfterMinutes)} on Saturday. Every full hour worked on a Sunday is overtime.
               </li>
               <li>
                 Forgot to clock out: the first time in a month is a warning only. Each later time costs {R.missedClockOutPenaltyDays} of a day&rsquo;s pay, unless HR waives it.
@@ -153,7 +154,6 @@ export default async function PayrollPage(props: { searchParams: Promise<{ month
               <li>Approved paid leave counts as a worked day. Unpaid leave is not paid.</li>
               <li>Approved expense claims are added on top, in the month they were approved. They are not salary.</li>
               <li>People on flexible hours are paid for every working day, with no late cuts or overtime.</li>
-              <li>Work done on a Sunday is not counted yet.</li>
             </ul>
           </div>
         </>

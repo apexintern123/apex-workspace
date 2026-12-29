@@ -1,11 +1,19 @@
 import { formatDuration, formatIstDay, formatIstTime } from "@/lib/time";
 import type { SessionRow } from "../types";
+import { TaskSummary } from "./TaskSummary";
 
-export function SessionList({ rows, indexMissing }: { rows: SessionRow[]; indexMissing: boolean }) {
+export function SessionList({
+  rows,
+  indexMissing,
+}: {
+  rows: SessionRow[];
+  indexMissing: boolean;
+}) {
   if (indexMissing) {
     return (
       <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        History needs a one-time database index. Ask your administrator to deploy it (see the README), then reload.
+        History needs a one-time database index. Ask your administrator to
+        deploy it (see the README), then reload.
       </p>
     );
   }
@@ -21,18 +29,28 @@ export function SessionList({ rows, indexMissing }: { rows: SessionRow[]; indexM
       {rows.map((r) => {
         const inAt = new Date(r.clockInAt);
         return (
-          <li key={r.id} className="flex items-center justify-between gap-3 px-4 py-3">
-            <div>
-              <p className="text-sm font-medium text-navy-900">{formatIstDay(inAt)}</p>
-              <p className="text-sm text-slate-500">
-                {formatIstTime(inAt)} to {r.clockOutAt ? formatIstTime(new Date(r.clockOutAt)) : "now"}
-              </p>
+          <li key={r.id} className="px-4 py-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-medium text-navy-900">
+                  {formatIstDay(inAt)}
+                </p>
+                <p className="text-sm text-slate-500">
+                  {formatIstTime(inAt)} to{" "}
+                  {r.clockOutAt ? formatIstTime(new Date(r.clockOutAt)) : "now"}
+                </p>
+              </div>
+              {r.status === "COMPLETED" && r.durationSeconds !== null ? (
+                <p className="text-sm font-semibold text-navy-900">
+                  {formatDuration(r.durationSeconds)}
+                </p>
+              ) : (
+                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
+                  In progress
+                </span>
+              )}
             </div>
-            {r.status === "COMPLETED" && r.durationSeconds !== null ? (
-              <p className="text-sm font-semibold text-navy-900">{formatDuration(r.durationSeconds)}</p>
-            ) : (
-              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">In progress</span>
-            )}
+            <TaskSummary row={r} />
           </li>
         );
       })}

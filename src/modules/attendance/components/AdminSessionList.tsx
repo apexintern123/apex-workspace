@@ -7,6 +7,7 @@ import { Loader2, Pencil } from "lucide-react";
 import { btn, card, input } from "@/components/ui/styles";
 import { dateToIstLocal, formatDuration, formatIstDay, formatIstTime } from "@/lib/time";
 import type { AdminSessionRow } from "../types";
+import { TaskSummary } from "./TaskSummary";
 
 type Props = { rows: AdminSessionRow[]; showEmployee: boolean };
 
@@ -93,6 +94,8 @@ export function AdminSessionList({ rows, showEmployee }: Props) {
                 {r.edited && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">Edited</span>}
               </div>
             </div>
+
+            <TaskSummary row={r} />
 
             {editing === r.id ? (
               <form
