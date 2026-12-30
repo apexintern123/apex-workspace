@@ -108,7 +108,7 @@ export default async function OnboardingReviewPage(props: { params: Promise<{ ui
         {r.changesNote && <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">Sent back: {r.changesNote}</p>}
 
         {r.status === "submitted" ? (
-          <ReviewActions uid={uid} canManage={me.role === "admin"} />
+          <ReviewActions uid={uid} canManage={me.role === "admin"} defaultDepartment={r.offerDepartment} defaultDesignation={r.offerDesignation} />
         ) : (
           <p className="text-sm text-slate-500">{r.status === "in_progress" ? "You can decide once they have sent everything." : r.status === "changes_requested" ? "Waiting for them to fix and send again." : "Already approved."}</p>
         )}

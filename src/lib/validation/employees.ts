@@ -1,8 +1,17 @@
 import { z } from "zod";
+import { DEPARTMENTS } from "@/lib/org";
 
-export const approveSchema = z.object({
-  role: z.enum(["worker", "hr", "admin"], { message: "Choose a role" }),
-});
+const department = z.enum(DEPARTMENTS, { message: "Choose a department" });
+const designation = z.string().trim().max(80).default("");
+
+export const approveSchema = z
+  .object({
+    role: z.enum(["worker", "hr", "admin"], { message: "Choose a role" }),
+    department: department.or(z.literal("")).default(""),
+    designation,
+  })
+  // Everyone except administrators belongs to a department.
+  .refine((v) => v.role === "admin" || v.department !== "", { message: "Choose a department", path: ["department"] });
 export type ApproveInput = z.infer<typeof approveSchema>;
 
 export const roleSchema = z.object({
@@ -18,6 +27,8 @@ export const statusSchema = z.object({
 export const updateEmployeeSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(80),
   joiningDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid joining date"),
+  department: department.or(z.literal("")).default(""),
+  designation,
 });
 
 export const salarySchema = z.object({

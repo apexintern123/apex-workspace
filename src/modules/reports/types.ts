@@ -29,6 +29,8 @@ export type WorkerInput = {
   active: boolean;
   /** Flexible hours: never marked late or absent. Hours still count. */
   flexible?: boolean;
+  /** Company department ("" when not set). */
+  department?: string;
 };
 
 export type DayCell = {

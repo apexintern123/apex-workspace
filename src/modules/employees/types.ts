@@ -16,6 +16,9 @@ export type EmployeeRow = {
   role: Role;
   employmentStatus: EmploymentStatus;
   joiningDate: string;
+  /** One of the company departments, or empty for people added before departments existed (and administrators). */
+  department: string;
+  designation: string;
 };
 
 export type EmployeeDetail = EmployeeRow & {

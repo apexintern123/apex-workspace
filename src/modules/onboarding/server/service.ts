@@ -210,6 +210,9 @@ export type ReviewView = OnboardingView & {
   submittedAt: string | null;
   offerId: string | null;
   offerSignedAt: string | null;
+  /** What the offer letter says, used to pre-fill the approval form. */
+  offerDepartment: string;
+  offerDesignation: string;
   email: string;
   name: string;
 };
@@ -241,6 +244,8 @@ export async function getReview(uid: string): Promise<ReviewView | null> {
     submittedAt: tsToIso(x.submittedAt),
     offerId: offer?.id ?? null,
     offerSignedAt: offer?.employeeSignedAt ?? null,
+    offerDepartment: offer?.department ?? "",
+    offerDesignation: offer?.designation ?? "",
   };
 }
 

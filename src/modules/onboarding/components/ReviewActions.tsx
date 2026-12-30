@@ -4,8 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { btn, card, input } from "@/components/ui/styles";
+import { OrgFields } from "@/components/ui/OrgFields";
 
-export function ReviewActions({ uid, canManage }: { uid: string; canManage: boolean }) {
+export function ReviewActions({ uid, canManage, defaultDepartment = "", defaultDesignation = "" }: { uid: string; canManage: boolean; defaultDepartment?: string; defaultDesignation?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -51,8 +52,9 @@ export function ReviewActions({ uid, canManage }: { uid: string; canManage: bool
           className="mt-4 grid gap-3 rounded-lg bg-slate-50 p-4"
           onSubmit={(e) => {
             e.preventDefault();
-            const role = String(new FormData(e.currentTarget).get("role"));
-            void call(`/api/admin/requests/${uid}/approve`, { role }, () => router.push("/admin/employees"));
+            const f = new FormData(e.currentTarget);
+            const role = String(f.get("role"));
+            void call(`/api/admin/requests/${uid}/approve`, { role, department: String(f.get("department") ?? ""), designation: String(f.get("designation") ?? "") }, () => router.push("/admin/employees"));
           }}
         >
           <label className="text-sm text-slate-600">
@@ -63,6 +65,8 @@ export function ReviewActions({ uid, canManage }: { uid: string; canManage: bool
               {canManage && <option value="admin">Administrator</option>}
             </select>
           </label>
+          <OrgFields department={defaultDepartment} designation={defaultDesignation} />
+          {defaultDepartment && <p className="-mt-1 text-xs text-slate-500">Filled in from their offer letter. Change it if needed.</p>}
           <p className="text-xs text-slate-500">They get access to the portal as soon as you approve. Their Employee ID is assigned automatically.</p>
           <button type="submit" disabled={busy !== null} className={btn.primary}>
             {busy?.includes("approve") && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}

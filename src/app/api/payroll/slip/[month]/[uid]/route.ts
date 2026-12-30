@@ -10,6 +10,11 @@ import { renderSlip } from "@/modules/payroll/server/slip-pdf";
 
 export const dynamic = "force-dynamic";
 
+const orgOf = (x: FirebaseFirestore.DocumentData | undefined) => ({
+  designation: typeof x?.designation === "string" ? x.designation : "",
+  department: typeof x?.department === "string" ? x.department : "",
+});
+
 // A salary slip only exists once the month is closed. People get their own; admins and HR get anyone's.
 export function GET(req: Request, props: { params: Promise<{ month: string; uid: string }> }) {
   return handle(async () => {
@@ -26,7 +31,7 @@ export function GET(req: Request, props: { params: Promise<{ month: string; uid:
       if (!r) throw new ApiError(404, "No figures for this person in that month.");
       const u = await adminDb().collection("users").doc(uid).get();
       const j = typeof u.data()?.joiningDate === "string" ? (u.data()?.joiningDate as string) : "";
-      const draft = await renderSlip(buildSlip(r, monthRange(month).label, j, null), true);
+      const draft = await renderSlip(buildSlip(r, monthRange(month).label, j, null, orgOf(u.data())), true);
       return new Response(Buffer.from(draft), {
         headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="DRAFT-Salary-Slip-${r.employeeId}-${month}.pdf"`, "Cache-Control": "private, no-store" },
       });
@@ -39,7 +44,7 @@ export function GET(req: Request, props: { params: Promise<{ month: string; uid:
 
     const user = await adminDb().collection("users").doc(uid).get();
     const joining = typeof user.data()?.joiningDate === "string" ? (user.data()?.joiningDate as string) : "";
-    const pdf = await renderSlip(buildSlip(row, monthRange(month).label, joining, run.paid[uid] ?? null));
+    const pdf = await renderSlip(buildSlip(row, monthRange(month).label, joining, run.paid[uid] ?? null, orgOf(user.data())));
     return new Response(Buffer.from(pdf), {
       headers: {
         "Content-Type": "application/pdf",

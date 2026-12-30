@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { btn, card, input } from "@/components/ui/styles";
+import { OrgFields } from "@/components/ui/OrgFields";
 import type { EmployeeDetail } from "../types";
 
 export function EmployeeEditForm({ employee }: { employee: EmployeeDetail }) {
@@ -21,6 +22,8 @@ export function EmployeeEditForm({ employee }: { employee: EmployeeDetail }) {
         body: JSON.stringify({
           name: form.get("name"),
           joiningDate: form.get("joiningDate"),
+          department: form.get("department") ?? "",
+          designation: form.get("designation") ?? "",
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -52,6 +55,7 @@ export function EmployeeEditForm({ employee }: { employee: EmployeeDetail }) {
         Joining date (absences count from this day)
         <input name="joiningDate" type="date" required defaultValue={employee.joiningDate} className={`${input} mt-1`} />
       </label>
+      <OrgFields department={employee.department} designation={employee.designation} departmentRequired={employee.role !== "admin"} />
       {message && (
         <p role={message.ok ? "status" : "alert"} className={`text-sm sm:col-span-2 ${message.ok ? "text-emerald-700" : "text-red-700"}`}>
           {message.text}

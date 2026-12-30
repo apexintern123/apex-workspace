@@ -10,10 +10,10 @@ import type { Report, SessionInput, WorkerInput } from "../types";
 export const MAX_RANGE_DAYS = 92;
 const MAX_SESSIONS = 10_000;
 
-type Params = { from: string; to: string; uid?: string };
+type Params = { from: string; to: string; uid?: string; department?: string };
 type Result = { report: Report | null; truncated: boolean; indexMissing: boolean };
 
-export async function loadReport({ from, to, uid }: Params): Promise<Result> {
+export async function loadReport({ from, to, uid, department }: Params): Promise<Result> {
   const db = adminDb();
   try {
     let q = db.collection("attendance").where("dateKey", ">=", from).where("dateKey", "<=", to);
@@ -30,6 +30,7 @@ export async function loadReport({ from, to, uid }: Params): Promise<Result> {
     const workers: WorkerInput[] = usersSnap.docs
       .filter((d) => !uid || d.id === uid)
       .filter((d) => d.data().role !== "admin")
+      .filter((d) => !department || (department === "none" ? !d.data().department : d.data().department === department))
       .map((d) => {
         const x = d.data();
         return {
@@ -39,6 +40,7 @@ export async function loadReport({ from, to, uid }: Params): Promise<Result> {
           joiningDate: String(x.joiningDate ?? "0000-00-00"),
           active: x.employmentStatus === "active",
           flexible: x.flexibleHours === true,
+          department: String(x.department ?? ""),
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name));

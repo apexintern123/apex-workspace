@@ -46,6 +46,8 @@ export async function renderSlip(d: SlipData, draft = false): Promise<Uint8Array
   const rows = [360, 419, 478, 537].map((y) => y + 21);
   text(fit(d.name, 350, 10, bold), L, rows[0], bold, 10);
   text(d.employeeId, L, rows[1], bold, 10);
+  if (d.designation) text(fit(d.designation, 350, 10, bold), R, rows[0], bold, 10);
+  if (d.department) text(fit(d.department, 350, 10, bold), R, rows[1], bold, 10);
   text(d.monthLabel, L, rows[2], bold, 10);
   text(`${d.paidDays}`, L, rows[3], bold, 10);
   text(formatDateKey(d.joiningDate), R, rows[2], bold, 10);

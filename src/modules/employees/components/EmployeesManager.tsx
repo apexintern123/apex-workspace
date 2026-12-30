@@ -217,6 +217,7 @@ export function EmployeesManager({ pending, employees, currentUid, canManage = t
                   <p className="truncate text-sm text-slate-500">{e.email}</p>
                   <p className="text-xs text-slate-400">
                     {e.employeeId}
+                    {(e.designation || e.department) && ` · ${[e.designation, e.department].filter(Boolean).join(", ")}`}
                   </p>
                 </Link>
 

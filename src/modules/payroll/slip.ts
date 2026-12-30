@@ -4,6 +4,8 @@ import type { PaidInfo } from "./runs";
 export type SlipData = {
   name: string;
   employeeId: string;
+  designation: string;
+  department: string;
   /** "December 2026" */
   monthLabel: string;
   joiningDate: string;
@@ -24,13 +26,15 @@ export type SlipData = {
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Turns one closed payroll row into the figures printed on the slip. Gross minus deductions always equals net. */
-export function buildSlip(row: PayrollRow, monthLabel: string, joiningDate: string, paid: PaidInfo | null): SlipData {
+export function buildSlip(row: PayrollRow, monthLabel: string, joiningDate: string, paid: PaidInfo | null, org: { designation?: string; department?: string } = {}): SlipData {
   const gross = r2(row.earned + row.overtime + row.reimbursement);
   const deductions = r2(Math.max(0, gross - row.net));
   const bits = (pairs: [string, number][]) => pairs.filter(([, v]) => v > 0).map(([k]) => k).join(", ");
   return {
     name: row.name,
     employeeId: row.employeeId,
+    designation: org.designation ?? "",
+    department: org.department ?? "",
     monthLabel,
     joiningDate,
     paidDays: row.payableDays,

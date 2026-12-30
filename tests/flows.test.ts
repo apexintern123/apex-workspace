@@ -314,13 +314,14 @@ d("server flows (emulator)", () => {
     // not finished = cannot be approved
     await db.collection("pendingRequests").doc("p2").set({ uid: "p2", name: "Half Done", email: "half@x.com" });
     await svc.getOnboarding("p2", "half@x.com");
-    await expect(approveRequest(ADMIN.uid, "p2", { role: "worker" })).rejects.toThrow(/finished onboarding/);
+    await expect(approveRequest(ADMIN.uid, "p2", { role: "worker", department: "Sales", designation: "" })).rejects.toThrow(/finished onboarding/);
 
     // finished = can be approved; their details move onto the profile
     await db.collection("pendingRequests").doc(uid).set({ uid, name: "Google Name", email });
-    await approveRequest(ADMIN.uid, uid, { role: "worker" }).catch(() => null); // the sign-in claims step needs real Firebase Auth
+    await approveRequest(ADMIN.uid, uid, { role: "worker", department: "Field Sales", designation: "Field Sales Executive" }).catch(() => null); // the sign-in claims step needs real Firebase Auth
     const user = (await db.collection("users").doc(uid).get()).data();
     expect(user?.name).toBe("Newbie Kumar");
+    expect([user?.department, user?.designation]).toEqual(["Field Sales", "Field Sales Executive"]);
     expect(user?.phone).toBe("9876543210");
     expect(user?.employmentStatus).toBe("active");
 

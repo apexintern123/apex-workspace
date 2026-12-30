@@ -50,6 +50,8 @@ export async function listEmployees(): Promise<EmployeeRow[]> {
       role: parseRole(x.role),
       employmentStatus: (x.employmentStatus === "active" ? "active" : "inactive") as EmploymentStatus,
       joiningDate: str(x.joiningDate),
+      department: str(x.department),
+      designation: str(x.designation),
     };
   });
 }
@@ -109,6 +111,8 @@ export async function approveRequest(adminUid: string, uid: string, input: Appro
       phone: str(details?.phone),
       onboardingDetails: details,
       role: input.role,
+      department: input.department,
+      designation: input.designation,
       joiningDate: istDateKey(new Date()),
       employmentStatus: "active",
       hourlyRate: null,
@@ -124,7 +128,7 @@ export async function approveRequest(adminUid: string, uid: string, input: Appro
       action: "REQUEST_APPROVED",
       targetUid: uid,
       performedBy: adminUid,
-      detail: { role: input.role, employeeId },
+      detail: { role: input.role, employeeId, department: input.department, designation: input.designation },
       createdAt: FieldValue.serverTimestamp(),
     });
     return employeeId;
@@ -294,6 +298,8 @@ export async function getEmployee(uid: string): Promise<EmployeeDetail | null> {
     role: parseRole(x.role),
     employmentStatus: (x.employmentStatus === "active" ? "active" : "inactive") as EmploymentStatus,
     joiningDate: str(x.joiningDate),
+    department: str(x.department),
+    designation: str(x.designation),
     monthlySalary: typeof x.monthlySalary === "number" ? x.monthlySalary : null,
     flexibleHours: x.flexibleHours === true,
   };

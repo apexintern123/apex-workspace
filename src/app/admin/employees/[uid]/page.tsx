@@ -32,6 +32,8 @@ export default async function EmployeePage(props: { params: Promise<{ uid: strin
     ["Employee ID", employee.employeeId],
     ["Email", employee.email],
     ["Role", ROLE_LABEL[employee.role]],
+    ["Department", employee.department || "Not set"],
+    ["Designation", employee.designation || "Not set"],
     ["Joined", employee.joiningDate],
   ];
 
