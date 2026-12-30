@@ -10,6 +10,7 @@ import { AddSessionForm } from "@/modules/attendance/components/AddSessionForm";
 import { EmployeeEditForm } from "@/modules/employees/components/EmployeeEditForm";
 import { RoleForm } from "@/modules/employees/components/RoleForm";
 import { FlexibleForm } from "@/modules/employees/components/FlexibleForm";
+import { DriveBackupButton } from "@/modules/employees/components/DriveBackupButton";
 import { SalaryForm } from "@/modules/employees/components/SalaryForm";
 import { card } from "@/components/ui/styles";
 import { adminDb } from "@/lib/firebase/admin";
@@ -70,6 +71,7 @@ export default async function EmployeePage(props: { params: Promise<{ uid: strin
         <p className={`${card} mb-6 px-4 py-3 text-sm text-slate-500`}>No joining documents on file. This person joined before onboarding was added.</p>
       )}
 
+      {hasJoiningFile && me.role === "admin" && <DriveBackupButton uid={employee.uid} label="Back up documents to Google Drive" />}
       {me.role === "admin" && <RoleForm uid={employee.uid} role={employee.role} isSelf={me.uid === employee.uid} />}
       {canEditPay && <FlexibleForm uid={employee.uid} flexible={employee.flexibleHours} />}
       {canEditPay && <SalaryForm uid={employee.uid} monthlySalary={employee.monthlySalary} />}
