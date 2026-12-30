@@ -3,18 +3,22 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Trash2 } from "lucide-react";
+import { useDialog } from "@/components/ui/useDialog";
 
 export function DeleteOfferButton({ id, name, issued }: { id: string; name: string; issued: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const { ask, dialog } = useDialog();
   return (
+    <>
+    {dialog}
     <button
       type="button"
       disabled={busy}
       aria-label={`Delete offer letter for ${name}`}
       onClick={async () => {
-        const msg = issued ? `Delete the issued offer letter for ${name}? This cannot be undone.` : `Delete the draft for ${name}?`;
-        if (!confirm(msg)) return;
+        const ok = await ask({ title: issued ? "Delete the issued letter?" : "Delete this draft?", message: issued ? `The offer letter for ${name} will be deleted. This cannot be undone.` : `The draft for ${name} will be deleted.`, confirmLabel: "Delete", danger: true });
+        if (!ok) return;
         setBusy(true);
         const res = await fetch(`/api/admin/offers/${id}`, { method: "DELETE" }).catch(() => null);
         setBusy(false);
@@ -25,5 +29,6 @@ export function DeleteOfferButton({ id, name, issued }: { id: string; name: stri
     >
       {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Trash2 className="h-4 w-4" aria-hidden />}
     </button>
+    </>
   );
 }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Trash2 } from "lucide-react";
 import { btn, card, input } from "@/components/ui/styles";
+import { useDialog } from "@/components/ui/useDialog";
 import type { HolidayRow } from "../server/service";
 
 const dayName = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
@@ -12,6 +13,7 @@ export function HolidayManager({ year, rows }: { year: string; rows: HolidayRow[
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { ask, dialog } = useDialog();
 
   async function call(url: string, body: unknown, key: string) {
     setBusy(key);
@@ -32,6 +34,7 @@ export function HolidayManager({ year, rows }: { year: string; rows: HolidayRow[
 
   return (
     <>
+      {dialog}
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -72,7 +75,7 @@ export function HolidayManager({ year, rows }: { year: string; rows: HolidayRow[
               <button
                 type="button"
                 disabled={busy === r.date}
-                onClick={() => window.confirm(`Remove ${r.name} (${dayName(r.date)})?`) && call(`/api/admin/holidays/${r.date}/remove`, {}, r.date)}
+                onClick={async () => (await ask({ title: `Remove ${r.name}?`, message: dayName(r.date), confirmLabel: "Remove", danger: true })) && call(`/api/admin/holidays/${r.date}/remove`, {}, r.date)}
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-700"
                 aria-label={`Remove ${r.name}`}
               >

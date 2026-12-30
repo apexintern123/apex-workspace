@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Loader2, Trash2, UserCheck, UserX, X } from "lucide-react";
 import { btn, card, input } from "@/components/ui/styles";
+import { OrgFields } from "@/components/ui/OrgFields";
+import { DEPARTMENTS } from "@/lib/org";
 import { formatIst } from "@/lib/time";
 import type { EmployeeRow, PendingRow } from "../types";
 
@@ -19,6 +21,8 @@ export function EmployeesManager({ pending, employees, currentUid, canManage = t
   const [approving, setApproving] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [typed, setTyped] = useState("");
+  const [q, setQ] = useState("");
+  const [deptFilter, setDeptFilter] = useState("");
 
   async function call(key: string, url: string, body: unknown = {}): Promise<boolean> {
     setBusy(key);
@@ -62,9 +66,18 @@ export function EmployeesManager({ pending, employees, currentUid, canManage = t
   async function approve(uid: string, form: FormData) {
     const ok = await call(uid, `/api/admin/requests/${uid}/approve`, {
       role: form.get("role"),
+      department: form.get("department") ?? "",
+      designation: form.get("designation") ?? "",
     });
     if (ok) setApproving(null);
   }
+
+  const needle = q.trim().toLowerCase();
+  const shown = employees.filter(
+    (e) =>
+      (!deptFilter || (deptFilter === "none" ? !e.department : e.department === deptFilter)) &&
+      (!needle || [e.name, e.email, e.employeeId, e.designation, e.department].some((s) => s.toLowerCase().includes(needle))),
+  );
 
   const tabClass = (active: boolean) =>
     `flex min-h-11 flex-1 items-center justify-center rounded-lg px-3 text-sm font-medium sm:flex-none ${
@@ -171,6 +184,7 @@ export function EmployeesManager({ pending, employees, currentUid, canManage = t
                       {canManage && <option value="admin">Administrator</option>}
                     </select>
                   </label>
+                  <OrgFields />
                   <div className="text-sm text-slate-600">
                     Employee ID
                     <p className="mt-1 flex min-h-11 items-center rounded-lg border border-dashed border-slate-300 px-3 text-slate-500">
@@ -193,14 +207,30 @@ export function EmployeesManager({ pending, employees, currentUid, canManage = t
         </ul>
       )}
 
+      {tab === "employees" && employees.length > 5 && (
+        <div className="mb-3 grid gap-2 sm:grid-cols-[1fr_auto]">
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email, ID or designation" aria-label="Search people" className={input} />
+          <select value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)} aria-label="Filter by department" className={input}>
+            <option value="">All departments</option>
+            {DEPARTMENTS.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+            <option value="none">Not set</option>
+          </select>
+        </div>
+      )}
+
       {tab === "employees" && (
         <ul className={`${card} divide-y divide-slate-200`}>
+          {employees.length > 0 && shown.length === 0 && <li className="px-4 py-8 text-center text-sm text-slate-500">No one matches.</li>}
           {employees.length === 0 && (
             <li className="px-4 py-8 text-center text-sm text-slate-500">
               {canManage ? "No employees yet. Approve a pending request to add one." : "No employees yet."}
             </li>
           )}
-          {employees.map((e) => {
+          {shown.map((e) => {
             const active = e.employmentStatus === "active";
             const isMe = e.uid === currentUid;
             return (

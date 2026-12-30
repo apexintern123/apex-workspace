@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Download, Loader2 } from "lucide-react";
 import { btn, card, input } from "@/components/ui/styles";
+import { useDialog } from "@/components/ui/useDialog";
 import { COMMON_DESIGNATIONS, DEPARTMENTS, DESIGNATIONS, type Department } from "../departments";
 import { OFFER_STATUS_LABEL, type OfferLetter } from "../types";
 
@@ -14,6 +15,7 @@ export function OfferEditor({ offer, isAdmin, signoffReady = true }: { offer: Of
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { ask, dialog } = useDialog();
   const [type, setType] = useState<"fulltime" | "internship">(offer?.employmentType ?? "fulltime");
   const [dept, setDept] = useState(offer?.department ?? "");
   const FLEX = "Flexible timings";
@@ -59,6 +61,7 @@ export function OfferEditor({ offer, isAdmin, signoffReady = true }: { offer: Of
 
   return (
     <div className="space-y-6">
+      {dialog}
       {offer && (
         <p className={`${card} flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm`}>
           <span className="font-medium text-navy-900">
@@ -168,7 +171,7 @@ export function OfferEditor({ offer, isAdmin, signoffReady = true }: { offer: Of
                 type="button"
                 disabled={busy === "delete"}
                 onClick={async () => {
-                  if (!confirm("Delete this draft?")) return;
+                  if (!(await ask({ title: "Delete this draft?", confirmLabel: "Delete", danger: true }))) return;
                   if (await call("DELETE", `/api/admin/offers/${offer.id}`, undefined, "delete")) router.replace("/admin/offers");
                 }}
                 className={btn.plain}
@@ -195,7 +198,7 @@ export function OfferEditor({ offer, isAdmin, signoffReady = true }: { offer: Of
                 type="button"
                 disabled={busy === "issue"}
                 onClick={async () => {
-                  if (!confirm("Issue this letter? Details will be locked.")) return;
+                  if (!(await ask({ title: "Issue this letter?", message: "The details will be locked and the director's signature, stamp and seal are added.", confirmLabel: "Issue letter" }))) return;
                   if (await call("POST", `/api/admin/offers/${offer.id}/issue`, {}, "issue")) router.refresh();
                 }}
                 className={`${btn.primary} mt-3 w-full sm:w-auto`}
@@ -220,7 +223,7 @@ export function OfferEditor({ offer, isAdmin, signoffReady = true }: { offer: Of
               type="button"
               disabled={busy === "delete"}
               onClick={async () => {
-                if (!confirm("Delete this offer letter permanently? This cannot be undone.")) return;
+                if (!(await ask({ title: "Delete this offer letter?", message: "This is permanent and cannot be undone.", confirmLabel: "Delete", danger: true }))) return;
                 if (await call("DELETE", `/api/admin/offers/${offer.id}`, undefined, "delete")) router.replace("/admin/offers");
               }}
               className={btn.plain}

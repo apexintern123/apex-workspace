@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Lock, LockOpen } from "lucide-react";
 import { btn, card, input } from "@/components/ui/styles";
+import { useDialog } from "@/components/ui/useDialog";
 import { formatDateKey } from "@/lib/time";
 import { PAY_MODES, PAY_MODE_LABEL, type PayMode, type PaidInfo } from "../runs";
 
@@ -49,9 +50,11 @@ export function PayrollControls({ month, monthLabel, closed, canClose, canReopen
   const { busy, error, call } = useCall();
   const [date, setDate] = useState(today);
   const [mode, setMode] = useState<PayMode>("bank");
+  const { ask, dialog } = useDialog();
 
   return (
     <div className={`${card} mb-4 p-4`}>
+      {dialog}
       {!closed ? (
         <>
           <p className="flex items-center gap-2 text-sm font-semibold text-navy-900">
@@ -63,7 +66,7 @@ export function PayrollControls({ month, monthLabel, closed, canClose, canReopen
               <button
                 type="button"
                 disabled={busy === "close"}
-                onClick={() => window.confirm(`Close ${monthLabel}? The figures will be frozen.`) && call(`/api/admin/payroll/${month}/close`, {}, "close")}
+                onClick={async () => (await ask({ title: `Close ${monthLabel}?`, message: "The figures will be frozen.", confirmLabel: "Close month" })) && call(`/api/admin/payroll/${month}/close`, {}, "close")}
                 className={`${btn.primary} mt-3 w-full sm:w-auto`}
               >
                 {busy === "close" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Lock className="h-4 w-4" aria-hidden />} Close {monthLabel}
@@ -111,7 +114,7 @@ export function PayrollControls({ month, monthLabel, closed, canClose, canReopen
             <button
               type="button"
               disabled={busy === "reopen"}
-              onClick={() => window.confirm(`Reopen ${monthLabel}? The frozen figures and paid marks are thrown away and the month is calculated live again.`) && call(`/api/admin/payroll/${month}/reopen`, {}, "reopen")}
+              onClick={async () => (await ask({ title: `Reopen ${monthLabel}?`, message: "The frozen figures and paid marks are thrown away and the month is calculated live again.", confirmLabel: "Reopen", danger: true })) && call(`/api/admin/payroll/${month}/reopen`, {}, "reopen")}
               className="mt-3 min-h-11 text-sm font-medium text-red-700 underline"
             >
               Reopen this month (admin)

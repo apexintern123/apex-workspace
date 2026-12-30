@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2, Pencil } from "lucide-react";
 import { btn, card, input } from "@/components/ui/styles";
+import { useDialog } from "@/components/ui/useDialog";
 import { dateToIstLocal, formatDuration, formatIstDay, formatIstTime } from "@/lib/time";
 import type { AdminSessionRow } from "../types";
 import { TaskSummary } from "./TaskSummary";
@@ -16,10 +17,11 @@ export function AdminSessionList({ rows, showEmployee }: Props) {
   const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { askReason, dialog } = useDialog();
 
   async function waive(row: AdminSessionRow) {
-    const reason = window.prompt("Reason for waiving the missed clock-out penalty:");
-    if (!reason || reason.trim().length < 3) return;
+    const reason = await askReason({ title: "Waive the missed clock-out penalty?", reason: { label: "Reason (shown in the audit log)", min: 3 }, confirmLabel: "Waive penalty" });
+    if (!reason) return;
     setBusy(true);
     setError(null);
     try {
@@ -66,6 +68,8 @@ export function AdminSessionList({ rows, showEmployee }: Props) {
   }
 
   return (
+    <>
+    {dialog}
     <ul className={`${card} divide-y divide-slate-200`}>
       {rows.map((r) => {
         const inAt = new Date(r.clockInAt);
@@ -159,5 +163,6 @@ export function AdminSessionList({ rows, showEmployee }: Props) {
         );
       })}
     </ul>
+    </>
   );
 }
