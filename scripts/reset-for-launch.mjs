@@ -11,7 +11,8 @@ import { cert, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 
-const KEEP_IDS = ["ADMIN-001", "ADMIN-002"];
+// Karan (ADMIN-001), the Apex intern admin (ADMIN-002), and the two directors Aniket (EMP-004) and Rohan (EMP-008).
+const KEEP_IDS = ["ADMIN-001", "ADMIN-002", "EMP-004", "EMP-008"];
 const WIPE = [
   "pendingRequests", "attendance", "activeSessions", "attendanceEvents", "auditLogs", "blockedEmails",
   "expenses", "leaves", "advances", "corrections", "notifications", "payrollRuns", "errorLogs", "offerLetters", "onboarding", "onboardingDocs",
@@ -33,9 +34,9 @@ const db = getFirestore();
 const auth = getAuth();
 
 const users = (await db.collection("users").get()).docs;
-const keep = users.filter((d) => KEEP_IDS.includes(d.data().employeeId) && d.data().role === "admin");
+const keep = users.filter((d) => KEEP_IDS.includes(d.data().employeeId));
 if (keep.length !== KEEP_IDS.length) {
-  console.error(`Expected to find ${KEEP_IDS.join(" and ")} as admins, found ${keep.length}. Stopping, nothing changed.`);
+  console.error(`Expected to find ${KEEP_IDS.join(", ")}, found ${keep.length}. Stopping, nothing changed.`);
   process.exit(1);
 }
 const keepUids = new Set(keep.map((d) => d.id));
