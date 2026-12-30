@@ -9,7 +9,9 @@ export const OFFER_STATUS_LABEL: Record<OfferStatus, string> = {
   superseded: "Replaced by a newer version",
 };
 
-export type OfferLetter = OfferFields & {
+// department is a plain string here so letters saved before the fixed department list still load.
+export type OfferLetter = Omit<OfferFields, "department"> & {
+  department: string;
   id: string;
   refNo: string;
   version: number;

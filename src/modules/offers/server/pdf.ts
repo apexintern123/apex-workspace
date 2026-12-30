@@ -111,14 +111,15 @@ export async function renderOffer(o: OfferLetter): Promise<Uint8Array> {
   para("To,", { gap: 2 });
   para(o.candidateName, { f: bold, gap: o.email ? 1 : 8 });
   if (o.email) para(o.email, { size: 9, color: GREY, gap: 8 });
-  para(`Subject: Offer of ${intern ? "internship" : "employment"} as ${o.designation}`, { f: bold, color: NAVY, gap: 8 });
+  const role = o.designation ? ` as ${o.designation}` : "";
+  para(`Subject: Offer of ${intern ? "internship" : "employment"}${role} in the ${o.department} department`, { f: bold, color: NAVY, gap: 8 });
   para(`Dear ${o.candidateName.split(" ")[0]},`);
-  para(`We are pleased to offer you ${intern ? "an internship" : "the position"} as ${o.designation}${o.department ? ` in the ${o.department} department` : ""} at Apex Smart Home Automation Private Limited ("the company"). The main terms of your ${intern ? "internship" : "employment"} are set out below.`, { gap: 8 });
+  para(`We are pleased to offer you ${intern ? "an internship" : o.designation ? "the position" : "a position"}${role} in the ${o.department} department at Apex Smart Home Automation Private Limited ("the company"). The main terms of your ${intern ? "internship" : "employment"} are set out below.`, { gap: 8 });
 
   // Key terms table
   const rows: [string, string][] = [
-    ["Designation", o.designation],
-    ...(o.department ? ([["Department", o.department]] as [string, string][]) : []),
+    ...(o.designation ? ([[intern ? "Role" : "Designation", o.designation]] as [string, string][]) : []),
+    ["Department", o.department],
     [intern ? "Start date" : "Date of joining", formatDateKey(o.joiningDate)],
     ...(intern ? ([["Duration", `${plural(o.internshipMonths, "month")} (until ${formatDateKey(endDate(o.joiningDate, o.internshipMonths))})`]] as [string, string][]) : []),
     ["Work location", o.workLocation],

@@ -216,7 +216,7 @@ d("server flows (emulator)", () => {
   it("offer letters: HR drafts, admin signs and locks, a new version replaces the old", async () => {
     const { createOffer, updateOffer, issueOffer, reviseOffer, getOffer, deleteOffer } = await import("@/modules/offers/server/service");
     const sig = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
-    const f = { candidateName: "Asha Rao", email: "asha@example.com", designation: "Engineer", department: "", workLocation: "Surat", reportingTo: "", employmentType: "fulltime" as const, internshipMonths: 0, monthlySalary: 25_000, joiningDate: "2027-01-05", workingHours: "9 to 6", probationMonths: 3, noticeDays: 30 };
+    const f = { candidateName: "Asha Rao", email: "asha@example.com", designation: "Engineer", department: "Sales" as const, workLocation: "Surat", reportingTo: "", employmentType: "fulltime" as const, internshipMonths: 0, monthlySalary: 25_000, joiningDate: "2027-01-05", workingHours: "9 to 6", probationMonths: 3, noticeDays: 30 };
     const id = await createOffer(HR, f);
     expect((await getOffer(id))?.refNo).toMatch(/^OFR-\d{3}$/);
     await updateOffer(HR, id, { ...f, monthlySalary: 27_000 });
@@ -261,7 +261,7 @@ d("server flows (emulator)", () => {
       experience: "experienced", bankName: "HDFC", bankAccount: "123456789012", ifsc: "hdfc0001234" };
 
     // an offer letter written for this email, issued by the admin
-    const offerId = await createOffer(HR, { candidateName: "Newbie Kumar", email, designation: "Engineer", department: "", workLocation: "Surat", reportingTo: "Karan", employmentType: "fulltime" as const, internshipMonths: 0, monthlySalary: 20_000, joiningDate: "2027-01-05", workingHours: "9 to 6", probationMonths: 3, noticeDays: 30 });
+    const offerId = await createOffer(HR, { candidateName: "Newbie Kumar", email, designation: "Engineer", department: "Sales" as const, workLocation: "Surat", reportingTo: "Karan", employmentType: "fulltime" as const, internshipMonths: 0, monthlySalary: 20_000, joiningDate: "2027-01-05", workingHours: "9 to 6", probationMonths: 3, noticeDays: 30 });
     await issueOffer(ADMIN, offerId);
     expect(await svc.offerForEmail("someone-else@x.com")).toBeNull(); // letters are matched by email only
     expect((await svc.offerForEmail(email.toUpperCase()))?.id).toBe(offerId);

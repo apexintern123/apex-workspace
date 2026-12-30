@@ -1,12 +1,13 @@
 import { z } from "zod";
+import { DEPARTMENTS } from "@/modules/offers/departments";
 
 const base = z.object({
   candidateName: z.string().trim().min(2, "Enter the person's name").max(80),
   // The Google account the employee will sign in with; the portal matches the letter to them by this address.
   email: z.string().trim().toLowerCase().email("Enter the Google email the employee will sign in with"),
   employmentType: z.enum(["fulltime", "internship"]).default("fulltime"),
-  designation: z.string().trim().min(2, "Enter the designation").max(80),
-  department: z.string().trim().max(60).default(""),
+  designation: z.string().trim().max(80).default(""),
+  department: z.enum(DEPARTMENTS, { message: "Choose a department" }),
   workLocation: z.string().trim().min(2, "Enter the work location").max(80),
   reportingTo: z.string().trim().max(120).default(""),
   /** Monthly salary, or the monthly stipend for an internship (0 means unpaid). */

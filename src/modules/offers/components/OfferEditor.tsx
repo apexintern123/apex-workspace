@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Download, Loader2 } from "lucide-react";
 import { btn, card, input } from "@/components/ui/styles";
+import { COMMON_DESIGNATIONS, DEPARTMENTS, DESIGNATIONS, type Department } from "../departments";
 import { OFFER_STATUS_LABEL, type OfferLetter } from "../types";
 
 const field = "text-sm text-slate-600";
@@ -14,6 +15,7 @@ export function OfferEditor({ offer, isAdmin, signoffReady = true }: { offer: Of
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [type, setType] = useState<"fulltime" | "internship">(offer?.employmentType ?? "fulltime");
+  const [dept, setDept] = useState(offer?.department ?? "");
   const FLEX = "Flexible timings";
   const [flexible, setFlexible] = useState(offer ? offer.workingHours === FLEX : false);
   const locked = offer !== null && offer.status !== "draft";
@@ -86,8 +88,29 @@ export function OfferEditor({ offer, isAdmin, signoffReady = true }: { offer: Of
             <input name="email" type="email" required autoCapitalize="none" defaultValue={v("email")} className={`${input} mt-1`} />
             <span className="mt-1 block text-xs text-slate-500">Ask them which Gmail they will use. They can only see this letter with that account.</span>
           </label>
-          <label className={field}>{type === "internship" ? "Role (e.g. Marketing Intern)" : "Designation"}<input name="designation" required defaultValue={v("designation")} className={`${input} mt-1`} /></label>
-          <label className={field}>Department (optional)<input name="department" defaultValue={v("department")} className={`${input} mt-1`} /></label>
+          <label className={field}>
+            Department
+            <select name="department" required value={dept} onChange={(e) => setDept(e.target.value)} className={`${input} mt-1`}>
+              <option value="" disabled>
+                Choose a department
+              </option>
+              {DEPARTMENTS.map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={field}>
+            {type === "internship" ? "Role, e.g. Marketing Intern (optional)" : "Designation (optional)"}
+            <input name="designation" list="designation-options" autoComplete="off" defaultValue={v("designation")} className={`${input} mt-1`} />
+            <datalist id="designation-options">
+              {[...(DESIGNATIONS[dept as Department] ?? []), ...COMMON_DESIGNATIONS].map((d) => (
+                <option key={d} value={d} />
+              ))}
+            </datalist>
+            <span className="mt-1 block text-xs text-slate-500">Pick a suggestion or type your own. You can also leave it empty.</span>
+          </label>
           <label className={field}>
             Work location
             <select name="workLocation" required defaultValue={v("workLocation", LOCATIONS[0])} className={`${input} mt-1`}>
