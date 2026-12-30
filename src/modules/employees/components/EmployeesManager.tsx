@@ -3,13 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, UserCheck, UserX, X } from "lucide-react";
+import { Check, Loader2, Trash2, UserCheck, UserX, X } from "lucide-react";
 import { btn, card, input } from "@/components/ui/styles";
 import { formatIst } from "@/lib/time";
 import type { EmployeeRow, PendingRow } from "../types";
 
 type Props = { pending: PendingRow[]; employees: EmployeeRow[]; currentUid: string; canManage?: boolean; canApprove?: boolean };
-type Confirm = { uid: string; kind: "reject" | "disable" } | null;
+type Confirm = { uid: string; kind: "reject" | "disable" | "delete" } | null;
 
 export function EmployeesManager({ pending, employees, currentUid, canManage = true, canApprove = true }: Props) {
   const router = useRouter();
@@ -18,6 +18,7 @@ export function EmployeesManager({ pending, employees, currentUid, canManage = t
   const [error, setError] = useState<string | null>(null);
   const [approving, setApproving] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<Confirm>(null);
+  const [typed, setTyped] = useState("");
 
   async function call(key: string, url: string, body: unknown = {}): Promise<boolean> {
     setBusy(key);
@@ -49,6 +50,13 @@ export function EmployeesManager({ pending, employees, currentUid, canManage = t
 
   async function setStatus(uid: string, status: "active" | "inactive") {
     if (await call(uid, `/api/admin/employees/${uid}/status`, { status })) setConfirm(null);
+  }
+
+  async function remove(uid: string) {
+    if (await call(uid, `/api/admin/employees/${uid}/delete`, { confirm: typed })) {
+      setConfirm(null);
+      setTyped("");
+    }
   }
 
   async function approve(uid: string, form: FormData) {
@@ -216,36 +224,76 @@ export function EmployeesManager({ pending, employees, currentUid, canManage = t
                 <div className="mt-3">
                   {isMe ? (
                     <p className="text-xs text-slate-400">This is you</p>
-                  ) : active ? (
-                    confirm?.uid === e.uid && confirm.kind === "disable" ? (
-                      <div>
-                        <p className="mb-2 text-sm text-slate-600">Disable access? They are signed out straight away.</p>
-                        <div className="grid grid-cols-2 gap-2">
-                          <button onClick={() => setStatus(e.uid, "inactive")} disabled={busy === e.uid} className={btn.danger}>
-                            {busy === e.uid && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-                            Disable
-                          </button>
-                          <button onClick={() => setConfirm(null)} className={btn.ghost}>
-                            Cancel
-                          </button>
-                        </div>
+                  ) : confirm?.uid === e.uid && confirm.kind === "disable" ? (
+                    <div>
+                      <p className="mb-2 text-sm text-slate-600">Disable access? They are signed out straight away. Nothing is deleted, and you can enable them again.</p>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button onClick={() => setStatus(e.uid, "inactive")} disabled={busy === e.uid} className={btn.danger}>
+                          {busy === e.uid && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+                          Disable
+                        </button>
+                        <button onClick={() => setConfirm(null)} className={btn.ghost}>
+                          Cancel
+                        </button>
                       </div>
-                    ) : (
-                      <button
-                        onClick={() => {
-                          setConfirm({ uid: e.uid, kind: "disable" });
-                          setError(null);
-                        }}
-                        className={`${btn.ghost} w-full sm:w-auto`}
-                      >
-                        <UserX className="h-4 w-4" aria-hidden /> Disable
-                      </button>
-                    )
+                    </div>
+                  ) : confirm?.uid === e.uid && confirm.kind === "delete" ? (
+                    <div className="rounded-lg border border-red-200 bg-red-50 p-3">
+                      <p className="text-sm font-medium text-red-900">Delete {e.name} permanently?</p>
+                      <p className="mt-1 text-sm text-red-800">
+                        This removes their profile, sign-in, documents and all their attendance, leave, expense and advance records. It cannot be undone. Closed payroll months are kept. To only stop their access, use Disable instead.
+                      </p>
+                      <label className="mt-2 block text-sm text-red-900">
+                        Type DELETE to confirm
+                        <input value={typed} onChange={(ev) => setTyped(ev.target.value)} autoCapitalize="characters" className={`${input} mt-1`} />
+                      </label>
+                      <div className="mt-2 grid grid-cols-2 gap-2">
+                        <button onClick={() => remove(e.uid)} disabled={busy === e.uid || typed !== "DELETE"} className={btn.danger}>
+                          {busy === e.uid && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+                          Delete forever
+                        </button>
+                        <button
+                          onClick={() => {
+                            setConfirm(null);
+                            setTyped("");
+                          }}
+                          className={btn.ghost}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
                   ) : (
-                    <button onClick={() => setStatus(e.uid, "active")} disabled={busy === e.uid} className={`${btn.primary} w-full sm:w-auto`}>
-                      {busy === e.uid ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <UserCheck className="h-4 w-4" aria-hidden />}
-                      Enable
-                    </button>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      {active ? (
+                        <button
+                          onClick={() => {
+                            setConfirm({ uid: e.uid, kind: "disable" });
+                            setError(null);
+                          }}
+                          className={`${btn.ghost} w-full sm:w-auto`}
+                        >
+                          <UserX className="h-4 w-4" aria-hidden /> Disable
+                        </button>
+                      ) : (
+                        <button onClick={() => setStatus(e.uid, "active")} disabled={busy === e.uid} className={`${btn.primary} w-full sm:w-auto`}>
+                          {busy === e.uid ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <UserCheck className="h-4 w-4" aria-hidden />}
+                          Enable
+                        </button>
+                      )}
+                      {e.role !== "admin" && (
+                        <button
+                          onClick={() => {
+                            setConfirm({ uid: e.uid, kind: "delete" });
+                            setTyped("");
+                            setError(null);
+                          }}
+                          className={`${btn.ghost} w-full border-red-200 text-red-700 hover:bg-red-50 sm:w-auto`}
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden /> Delete
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
                 )}

@@ -200,6 +200,54 @@ export async function setEmployeeRole(adminUid: string, uid: string, role: Role)
   await adminAuth().setCustomUserClaims(uid, { role });
 }
 
+/** Deletes everything with this person's uid in a collection, in batches. Returns how many were removed. */
+async function deleteWhere(collection: string, field: string, value: string): Promise<number> {
+  const db = adminDb();
+  const snap = await db.collection(collection).where(field, "==", value).get();
+  for (let i = 0; i < snap.docs.length; i += 400) {
+    const batch = db.batch();
+    snap.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+  }
+  return snap.size;
+}
+
+/**
+ * Permanently deletes a person (administrators only, enforced by the route): profile, employee ID, sign-in account,
+ * onboarding data and documents, and their attendance, leave, expense, advance, correction and notification records.
+ * Kept on purpose: closed payroll months (financial records), the audit log (which records this deletion) and offer letters.
+ * Administrators can't be deleted here, and nobody can delete themselves. There is no undo.
+ */
+export async function deleteEmployee(adminUid: string, uid: string) {
+  if (uid === adminUid) throw new ApiError(400, "You can't delete your own account.");
+  const db = adminDb();
+  const snap = await db.collection("users").doc(uid).get();
+  if (!snap.exists) throw new ApiError(404, "Employee not found.");
+  const u = snap.data() ?? {};
+  if (u.role === "admin") throw new ApiError(400, "Administrators can't be deleted here. Change their role to Employee first.");
+
+  // Written first, so the record exists even if a later step fails halfway.
+  await db.collection("auditLogs").add({
+    action: "EMPLOYEE_DELETED",
+    targetUid: uid,
+    performedBy: adminUid,
+    detail: { employeeId: str(u.employeeId), name: str(u.name), email: str(u.email), role: str(u.role) },
+    createdAt: FieldValue.serverTimestamp(),
+  });
+
+  await adminAuth().revokeRefreshTokens(uid).catch(() => undefined);
+  await adminAuth().deleteUser(uid).catch((e: { code?: string }) => {
+    if (e.code !== "auth/user-not-found") throw e;
+  });
+
+  for (const c of ["attendance", "corrections", "leaves", "expenses", "advances", "notifications", "employeeIds"]) await deleteWhere(c, "uid", uid);
+  if (str(u.employeeId)) await deleteWhere("attendanceEvents", "employeeId", str(u.employeeId));
+  await db.collection("activeSessions").doc(uid).delete();
+  await db.collection("pendingRequests").doc(uid).delete();
+  await deleteOnboarding(uid);
+  await db.collection("users").doc(uid).delete();
+}
+
 export async function setEmployeeStatus(adminUid: string, uid: string, status: EmploymentStatus) {
   if (uid === adminUid && status === "inactive") {
     throw new ApiError(400, "You can't disable your own account.");

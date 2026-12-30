@@ -7,6 +7,16 @@ import { generateKeyPairSync } from "node:crypto";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+// No real Firebase Auth in tests: sign-in account calls are recorded instead.
+const authCalls: string[] = [];
+vi.mock("@/lib/firebase/admin", async (orig) => ({
+  ...(await orig<typeof import("@/lib/firebase/admin")>()),
+  adminAuth: () => ({
+    revokeRefreshTokens: async (uid: string) => void authCalls.push(`revoke:${uid}`),
+    deleteUser: async (uid: string) => void authCalls.push(`delete:${uid}`),
+    setCustomUserClaims: async () => undefined,
+  }),
+}));
 
 const emulator = Boolean(process.env.FIRESTORE_EMULATOR_HOST);
 const d = emulator ? describe : describe.skip;
@@ -324,6 +334,35 @@ d("server flows (emulator)", () => {
     expect(back.changesNote).toMatch(/blurry/);
     await svc.deleteOnboarding(uid3);
     expect((await db.collection("onboarding").doc(uid3).get()).exists).toBe(false);
+  });
+
+  it("deleting a person removes their data but not admins, themselves, or closed payroll", async () => {
+    const { deleteEmployee } = await import("@/modules/employees/server/service");
+    const { Timestamp } = await import("firebase-admin/firestore");
+    const gone = "del1";
+    await db.collection("users").doc(gone).set({ name: "Leaver", email: "leaver@x.com", role: "worker", employmentStatus: "active", employeeId: "EMP-del1" });
+    await db.collection("employeeIds").doc("EMP-del1").set({ uid: gone });
+    await db.collection("attendance").doc("del-a").set({ uid: gone, employeeId: "EMP-del1", clockInAt: Timestamp.now(), status: "COMPLETED", dateKey: todayKey() });
+    await db.collection("attendanceEvents").doc("del-e").set({ employeeId: "EMP-del1", eventType: "CLOCK_IN" });
+    await db.collection("leaves").doc("del-l").set({ uid: gone });
+    await db.collection("notifications").doc("del-n").set({ uid: gone, text: "hi" });
+    await db.collection("onboarding").doc(gone).set({ status: "submitted" });
+    await db.collection("onboardingDocs").doc(`${gone}__pan`).set({ uid: gone, key: "pan" });
+    await db.collection("payrollRuns").doc("2020-01").set({ month: "2020-01", keep: true });
+
+    await expect(deleteEmployee(gone, gone)).rejects.toThrow(/your own account/);
+    await expect(deleteEmployee(HR.uid, ADMIN.uid)).rejects.toThrow(/Administrators can't be deleted/);
+    await expect(deleteEmployee(ADMIN.uid, "nobody")).rejects.toThrow(/not found/);
+
+    await deleteEmployee(ADMIN.uid, gone);
+    for (const [c, id] of [["users", gone], ["employeeIds", "EMP-del1"], ["attendance", "del-a"], ["attendanceEvents", "del-e"], ["leaves", "del-l"], ["notifications", "del-n"], ["onboarding", gone], ["onboardingDocs", `${gone}__pan`]]) {
+      expect((await db.collection(c).doc(id).get()).exists, `${c}/${id}`).toBe(false);
+    }
+    expect((await db.collection("payrollRuns").doc("2020-01").get()).exists).toBe(true);
+    expect(authCalls).toContain(`delete:${gone}`);
+    const log = await db.collection("auditLogs").where("action", "==", "EMPLOYEE_DELETED").where("targetUid", "==", gone).get();
+    expect(log.size).toBe(1);
+    expect(log.docs[0].data().detail.email).toBe("leaver@x.com");
   });
 
   it("badges: HR sees what waits for review, errors are grouped by message", async () => {
