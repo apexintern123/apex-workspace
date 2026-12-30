@@ -76,8 +76,8 @@ export async function renderSlip(d: SlipData, draft = false): Promise<Uint8Array
   } else {
     text("Not paid yet", L, 1118, font, 10, GREY);
   }
-  // Director's signature, stamp and company seal, just above the "Authorised signatory" line.
-  if (!draft) await drawSignoff(doc, page, { x: X(605), baseY: Y(1190) - 6, stampWidth: 112 });
+  // Director's signature, stamp and company seal, just above the "Authorised signatory" line (also on the watermarked draft, so the layout can be checked).
+  await drawSignoff(doc, page, { x: X(605), baseY: Y(1190) - 6, stampWidth: 112 });
   if (draft) {
     const t = "DRAFT - NOT FINAL";
     const size = 64;

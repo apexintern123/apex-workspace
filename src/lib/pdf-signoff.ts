@@ -12,10 +12,10 @@ import { adminDb } from "@/lib/firebase/admin";
 type Images = { signature: Uint8Array; stamp: Uint8Array; seal: Uint8Array };
 const FILES = { signature: "admin-signature.png", stamp: "director-stamp.png", seal: "company-seal.png" } as const;
 
-let cache: { at: number; images: Images | null } | null = null;
+let cache: { at: number; images: Images } | null = null;
 
 async function loadImages(): Promise<Images | null> {
-  if (cache && Date.now() - cache.at < 5 * 60_000) return cache.images;
+  if (cache?.images && Date.now() - cache.at < 5 * 60_000) return cache.images;
   let images: Images | null = null;
   try {
     const x = (await adminDb().collection("settings").doc("signoff").get()).data();
@@ -34,7 +34,7 @@ async function loadImages(): Promise<Images | null> {
       images = null;
     }
   }
-  cache = { at: Date.now(), images };
+  if (images) cache = { at: Date.now(), images }; // a miss is never cached, so uploading the images works straight away
   return images;
 }
 
