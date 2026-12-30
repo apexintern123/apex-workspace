@@ -22,7 +22,7 @@ export async function emailSlip(actor: { uid: string; name: string }, month: str
   const org = { designation: String(user?.designation ?? ""), department: String(user?.department ?? "") };
   const label = monthRange(month).label;
   const pdf = await renderSlip(buildSlip(row, label, String(user?.joiningDate ?? ""), run.paid[uid] ?? null, org));
-  const mail = slipEmail({ name: row.name, monthLabel: label, senderName: actor.name });
+  const mail = slipEmail({ name: row.name, monthLabel: label });
   try {
     await sendMail({ to, ...mail, attachments: [{ filename: `Salary-Slip-${row.employeeId}-${month}.pdf`, content: Buffer.from(pdf), contentType: "application/pdf" }] });
   } catch (e) {
