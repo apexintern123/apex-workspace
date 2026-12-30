@@ -7,6 +7,7 @@ import { istDateKey } from "@/lib/time";
 import { clock12, formatInr, MONTH_RE, monthRange } from "@/modules/payroll/month";
 import { PAYROLL_RULES as R } from "@/modules/payroll/rules";
 import { PaidRow, PayrollControls } from "@/modules/payroll/components/PayrollControls";
+import { EmailSlipButton } from "@/modules/payroll/components/EmailSlipButton";
 import { loadPayroll } from "@/modules/payroll/server/data";
 import { getSettings } from "@/modules/settings/server/service";
 
@@ -68,9 +69,12 @@ export default async function PayrollPage(props: { searchParams: Promise<{ month
             unpaidCount={run ? rows.filter((r) => r.net > 0 && !run.paid[r.uid]).length : 0}
           />
 
-          <a href={`/api/admin/payroll/export?month=${month}`} className={`${btn.ghost} mb-5 w-full sm:w-auto`}>
-            <Download className="h-4 w-4" aria-hidden /> Download CSV
-          </a>
+          <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-start">
+            <a href={`/api/admin/payroll/export?month=${month}`} className={`${btn.ghost} w-full sm:w-auto`}>
+              <Download className="h-4 w-4" aria-hidden /> Download CSV
+            </a>
+            {run && rows.some((r) => r.net > 0 && !run.emailed?.[r.uid]) && <EmailSlipButton month={month} label="Email slips to everyone not yet emailed" />}
+          </div>
 
           {rows.length === 0 ? (
             <p className={`${card} px-4 py-8 text-center text-sm text-slate-500`}>No employees to pay.</p>
@@ -129,6 +133,7 @@ export default async function PayrollPage(props: { searchParams: Promise<{ month
                       <a href={`/api/payroll/slip/${month}/${r.uid}`} className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs font-medium text-brand-700 underline">
                         <Download className="h-3.5 w-3.5" aria-hidden /> Salary slip (PDF)
                       </a>
+                      <EmailSlipButton month={month} uid={r.uid} emailedAt={run.emailed?.[r.uid] ?? null} />
                     </>
                   )}
                 </li>

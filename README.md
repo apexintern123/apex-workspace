@@ -41,6 +41,15 @@ npx firebase-tools deploy --only firestore:indexes --project apex-workspace-c66a
 
 It deploys two indexes (history, and attendance filtered by employee). Re-run this command whenever `firestore.indexes.json` changes. Each takes a minute or two to build; until then the affected lists show a short notice instead of data.
 
+## Emailing salary slips
+Admin and HR can email a closed month's slip (PDF attached) to the employee from the Payroll page. It sends from the company mailbox over SMTP. Set these on Vercel and in `.env.local`:
+
+- `SMTP_USER`: the mailbox, e.g. hr@yourcompany.in (Google Workspace or Gmail)
+- `SMTP_PASSWORD`: a Google **App Password** for that mailbox (Google Account > Security > 2-Step Verification must be on > App passwords). Not the normal password.
+- Optional: `MAIL_FROM_NAME` (default "Apex Smart Home Automation"), `MAIL_FROM`, `MAIL_REPLY_TO`, `SMTP_HOST`, `SMTP_PORT` (default smtp.gmail.com, 465).
+
+Without these, the button shows "Email is not set up yet" and nothing is sent.
+
 ## Reports and Excel export
 
 Admin > Reports shows totals and employee-wise hours for any date range, with **Download Excel** and **Download CSV**.

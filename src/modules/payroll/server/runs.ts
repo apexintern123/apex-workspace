@@ -17,6 +17,7 @@ function toRun(x: DocumentData): PayrollRun {
     closedByName: String(x.closedByName ?? ""),
     rows: Array.isArray(x.rows) ? (x.rows as PayrollRow[]) : [],
     paid: (x.paid ?? {}) as Record<string, PaidInfo>,
+    emailed: (x.emailed ?? {}) as Record<string, string>,
   };
 }
 

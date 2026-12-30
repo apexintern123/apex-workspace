@@ -13,4 +13,6 @@ export type PayrollRun = {
   closedByName: string;
   rows: PayrollRow[];
   paid: Record<string, PaidInfo>;
+  /** When each person's slip was emailed (ISO time), by uid. */
+  emailed?: Record<string, string>;
 };
