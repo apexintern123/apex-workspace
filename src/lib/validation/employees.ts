@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DEPARTMENTS } from "@/lib/org";
+import { DEPARTMENTS, isDirector } from "@/lib/org";
 
 const department = z.enum(DEPARTMENTS, { message: "Choose a department" });
 const designation = z.string().trim().max(80).default("");
@@ -10,8 +10,8 @@ export const approveSchema = z
     department: department.or(z.literal("")).default(""),
     designation,
   })
-  // Everyone except administrators belongs to a department.
-  .refine((v) => v.role === "admin" || v.department !== "", { message: "Choose a department", path: ["department"] });
+  // Everyone belongs to a department, except administrators and directors.
+  .refine((v) => v.role === "admin" || v.department !== "" || isDirector(v.designation), { message: "Choose a department", path: ["department"] });
 export type ApproveInput = z.infer<typeof approveSchema>;
 
 export const roleSchema = z.object({

@@ -13,6 +13,9 @@ describe("departments and designations", () => {
     expect(approveSchema.safeParse({ role: "worker", department: "Marketing" }).success).toBe(false);
     expect(approveSchema.parse({ role: "hr", department: "HR", designation: "Head" }).designation).toBe("Head");
     expect(approveSchema.safeParse({ role: "admin" }).success).toBe(true);
+    // directors work across the company, so no department is needed
+    expect(approveSchema.safeParse({ role: "worker", designation: "Director" }).success).toBe(true);
+    expect(approveSchema.safeParse({ role: "worker", designation: "Sales Director" }).success).toBe(false);
   });
 
   it("the designation is optional and free text", () => {

@@ -1,5 +1,7 @@
 /** The company's departments. Chosen on offer letters (compulsory), at approval and on the employee page. The designation is optional free text. */
 export const DEPARTMENTS = ["Sales", "Field Sales", "Technical Field Operation", "HR", "Digital Marketing & Graphics", "AI"] as const;
+/** Directors work across the whole company, so they need no single department. */
+export const isDirector = (designation: string) => /^directors?$/i.test(designation.trim());
 export type Department = (typeof DEPARTMENTS)[number];
 
 /** Suggestions shown while typing a designation. The field stays free text and optional. */
