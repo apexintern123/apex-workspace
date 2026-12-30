@@ -30,10 +30,3 @@ export const offerSchema = base
   .transform((v) => (v.employmentType === "internship" ? { ...v, probationMonths: 0, noticeDays: 0 } : { ...v, internshipMonths: 0 }));
 export type OfferFields = z.infer<typeof offerSchema>;
 
-/** A drawn signature: a small PNG as a data URL. */
-export const signatureSchema = z.object({
-  signature: z
-    .string()
-    .startsWith("data:image/png;base64,", "Sign in the box first")
-    .max(150_000, "That signature is too large, clear it and sign again"),
-});

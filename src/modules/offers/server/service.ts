@@ -23,7 +23,6 @@ function toOffer(id: string, x: FirebaseFirestore.DocumentData): OfferLetter {
     createdByName: s(x.createdByName),
     issuedAt: tsToIso(x.issuedAt),
     issuedByName: typeof x.issuedByName === "string" ? x.issuedByName : null,
-    adminSignature: typeof x.adminSignature === "string" ? x.adminSignature : null,
     employeeSignature: typeof x.employeeSignature === "string" ? x.employeeSignature : null,
     employeeSignedAt: tsToIso(x.employeeSignedAt),
     updatedAt: tsToIso(x.updatedAt),
@@ -109,8 +108,8 @@ export async function deleteOffer(actor: Actor & { role: string }, id: string) {
   await audit("OFFER_DELETED", actor, { id, refNo: o.refNo, version: o.version, status: o.status, candidate: o.candidateName });
 }
 
-/** Admin only. Locks the letter with the admin's drawn signature; an older version it replaces becomes "superseded". */
-export async function issueOffer(actor: Actor, id: string, signature: string) {
+/** Admin only. Locks the letter (the director's signature, stamp and seal are added to the PDF); an older version it replaces becomes "superseded". */
+export async function issueOffer(actor: Actor, id: string) {
   const db = adminDb();
   await db.runTransaction(async (tx) => {
     const ref = col().doc(id);
@@ -120,7 +119,6 @@ export async function issueOffer(actor: Actor, id: string, signature: string) {
     const old = typeof snap.data()!.supersedes === "string" ? col().doc(snap.data()!.supersedes as string) : null;
     tx.update(ref, {
       status: "issued",
-      adminSignature: signature,
       issuedAt: FieldValue.serverTimestamp(),
       issuedBy: actor.uid,
       issuedByName: actor.name,
@@ -139,8 +137,8 @@ export async function reviseOffer(actor: Actor, id: string): Promise<string> {
   const existing = await col().where("supersedes", "==", id).where("status", "==", "draft").limit(1).get();
   if (!existing.empty) return existing.docs[0].id;
   const ref = col().doc();
-  const { id: _id, status: _s, issuedAt: _i, issuedByName: _ib, adminSignature: _a, employeeSignature: _e, employeeSignedAt: _es, updatedAt: _u, createdByName: _c, supersedes: _sp, version, ...fields } = o;
-  void [_id, _s, _i, _ib, _a, _e, _es, _u, _c, _sp];
+  const { id: _id, status: _s, issuedAt: _i, issuedByName: _ib, employeeSignature: _e, employeeSignedAt: _es, updatedAt: _u, createdByName: _c, supersedes: _sp, version, ...fields } = o;
+  void [_id, _s, _i, _ib, _e, _es, _u, _c, _sp];
   await ref.set({
     ...fields,
     version: version + 1,

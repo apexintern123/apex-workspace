@@ -4,6 +4,7 @@ import path from "node:path";
 import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { formatDateKey } from "@/lib/time";
 import { rupeesInWords } from "@/lib/money";
+import { drawSignoff } from "@/lib/pdf-signoff";
 import type { OfferLetter } from "../types";
 
 // SAMPLE WORDING: replace the paragraphs below once the company's real offer letter is shared.
@@ -154,7 +155,6 @@ export async function renderOffer(o: OfferLetter): Promise<Uint8Array> {
   need(95);
   const colW = width / 2;
   const sigY = y;
-  page.drawText("For Apex Smart Home Automation Pvt Ltd", { x: marginX, y: sigY, size: 9, font: bold, color: NAVY });
   page.drawText("Accepted by", { x: marginX + colW + 10, y: sigY, size: 9, font: bold, color: NAVY });
   const place = async (dataUrl: string | null, x: number) => {
     if (!dataUrl) return;
@@ -162,12 +162,13 @@ export async function renderOffer(o: OfferLetter): Promise<Uint8Array> {
     const h = 44, w = Math.min(150, (img.width / img.height) * h);
     page.drawImage(img, { x, y: sigY - 8 - h, width: w, height: h });
   };
-  await place(o.adminSignature, marginX);
   await place(o.employeeSignature, marginX + colW + 10);
   const lineY = sigY - 62;
+  // The director's signature, stamp and company seal go on every letter once it is issued.
+  if (!draft) await drawSignoff(doc, page, { x: marginX, baseY: lineY + 5, stampWidth: 150 });
   page.drawLine({ start: { x: marginX, y: lineY }, end: { x: marginX + colW - 30, y: lineY }, thickness: 0.6, color: GREY });
   page.drawLine({ start: { x: marginX + colW + 10, y: lineY }, end: { x: marginX + width, y: lineY }, thickness: 0.6, color: GREY });
-  page.drawText(safe(o.issuedByName ? `${o.issuedByName}, Authorised Signatory` : "Authorised Signatory"), { x: marginX, y: lineY - 12, size: 9, font, color: TEXT });
+  page.drawText("Authorised Signatory", { x: marginX, y: lineY - 12, size: 9, font, color: TEXT });
   page.drawText(safe(o.candidateName), { x: marginX + colW + 10, y: lineY - 12, size: 9, font, color: TEXT });
   if (o.employeeSignedAt) page.drawText(safe(`Signed on ${formatDateKey(o.employeeSignedAt.slice(0, 10))}`), { x: marginX + colW + 10, y: lineY - 24, size: 8, font, color: GREY });
 

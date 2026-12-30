@@ -222,19 +222,19 @@ d("server flows (emulator)", () => {
     await updateOffer(HR, id, { ...f, monthlySalary: 27_000 });
     expect((await getOffer(id))?.monthlySalary).toBe(27_000);
 
-    await issueOffer(ADMIN, id, sig);
+    await issueOffer(ADMIN, id);
     const issued = await getOffer(id);
     expect(issued?.status).toBe("issued");
     expect(issued?.issuedByName).toBe("Karan");
     await expect(updateOffer(HR, id, f)).rejects.toThrow(/locked/);
-    await expect(issueOffer(ADMIN, id, sig)).rejects.toThrow(/already issued/);
+    await expect(issueOffer(ADMIN, id)).rejects.toThrow(/already issued/);
     await expect(deleteOffer(HR, id)).rejects.toThrow(/administrator/);
 
     const v2 = await reviseOffer(HR, id);
     expect(await reviseOffer(HR, id)).toBe(v2); // no duplicate drafts
     expect((await getOffer(v2))?.version).toBe(2);
     await updateOffer(HR, v2, { ...f, monthlySalary: 30_000 });
-    await issueOffer(ADMIN, v2, sig);
+    await issueOffer(ADMIN, v2);
     expect((await getOffer(id))?.status).toBe("superseded");
     expect((await getOffer(v2))?.status).toBe("issued");
     expect((await getOffer(id))?.monthlySalary).toBe(27_000); // the old letter keeps its figures
@@ -262,7 +262,7 @@ d("server flows (emulator)", () => {
 
     // an offer letter written for this email, issued by the admin
     const offerId = await createOffer(HR, { candidateName: "Newbie Kumar", email, designation: "Engineer", department: "", workLocation: "Surat", reportingTo: "Karan", employmentType: "fulltime" as const, internshipMonths: 0, monthlySalary: 20_000, joiningDate: "2027-01-05", workingHours: "9 to 6", probationMonths: 3, noticeDays: 30 });
-    await issueOffer(ADMIN, offerId, sig);
+    await issueOffer(ADMIN, offerId);
     expect(await svc.offerForEmail("someone-else@x.com")).toBeNull(); // letters are matched by email only
     expect((await svc.offerForEmail(email.toUpperCase()))?.id).toBe(offerId);
 

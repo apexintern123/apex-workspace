@@ -4,6 +4,7 @@ import path from "node:path";
 import { PDFDocument, degrees, StandardFonts, rgb, type PDFFont } from "pdf-lib";
 import { formatDateKey } from "@/lib/time";
 import { rupeesInWords } from "@/lib/money";
+import { drawSignoff } from "@/lib/pdf-signoff";
 import { PAY_MODE_LABEL } from "../runs";
 import type { SlipData } from "../slip";
 
@@ -75,6 +76,8 @@ export async function renderSlip(d: SlipData, draft = false): Promise<Uint8Array
   } else {
     text("Not paid yet", L, 1118, font, 10, GREY);
   }
+  // Director's signature, stamp and company seal, just above the "Authorised signatory" line.
+  if (!draft) await drawSignoff(doc, page, { x: X(605), baseY: Y(1190) - 6, stampWidth: 112 });
   if (draft) {
     const t = "DRAFT - NOT FINAL";
     const size = 64;

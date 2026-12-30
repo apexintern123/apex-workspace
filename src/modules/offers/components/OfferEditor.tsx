@@ -4,17 +4,15 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Download, Loader2 } from "lucide-react";
 import { btn, card, input } from "@/components/ui/styles";
-import { SignaturePad } from "@/components/ui/SignaturePad";
 import { OFFER_STATUS_LABEL, type OfferLetter } from "../types";
 
 const field = "text-sm text-slate-600";
 const LOCATIONS = ["Surat office", "Mumbai office", "Work from home"];
 
-export function OfferEditor({ offer, isAdmin }: { offer: OfferLetter | null; isAdmin: boolean }) {
+export function OfferEditor({ offer, isAdmin, signoffReady = true }: { offer: OfferLetter | null; isAdmin: boolean; signoffReady?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [signature, setSignature] = useState<string | null>(null);
   const [type, setType] = useState<"fulltime" | "internship">(offer?.employmentType ?? "fulltime");
   const FLEX = "Flexible timings";
   const [flexible, setFlexible] = useState(offer ? offer.workingHours === FLEX : false);
@@ -161,26 +159,30 @@ export function OfferEditor({ offer, isAdmin }: { offer: OfferLetter | null; isA
 
       {offer?.status === "draft" && (
         <section className={`${card} p-4`}>
-          <h2 className="text-sm font-semibold text-navy-900">Sign and issue</h2>
+          <h2 className="text-sm font-semibold text-navy-900">Issue the letter</h2>
           {isAdmin ? (
             <>
-              <p className="mb-3 mt-1 text-sm text-slate-600">Save any changes first, then sign. After issuing, the details are locked. To change something later, create a new version.</p>
-              <SignaturePad onChange={setSignature} label="Sign here with your finger or mouse" />
+              {!signoffReady && (
+                <p className="mb-3 mt-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                  The director&rsquo;s signature and stamp have not been uploaded yet, so this letter would be issued without them. Run scripts/upload-signoff.mjs first.
+                </p>
+              )}
+              <p className="mb-3 mt-1 text-sm text-slate-600">Save any changes first. When you issue it, the director\u2019s signature, stamp and company seal are added automatically and the details are locked. To change something later, create a new version.</p>
               <button
                 type="button"
-                disabled={!signature || busy === "issue"}
+                disabled={busy === "issue"}
                 onClick={async () => {
                   if (!confirm("Issue this letter? Details will be locked.")) return;
-                  if (await call("POST", `/api/admin/offers/${offer.id}/issue`, { signature }, "issue")) router.refresh();
+                  if (await call("POST", `/api/admin/offers/${offer.id}/issue`, {}, "issue")) router.refresh();
                 }}
                 className={`${btn.primary} mt-3 w-full sm:w-auto`}
               >
                 {busy === "issue" && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-                Sign and issue
+                Issue letter
               </button>
             </>
           ) : (
-            <p className="mt-1 text-sm text-slate-600">An administrator signs and issues the letter. Save the draft and tell them it is ready.</p>
+            <p className="mt-1 text-sm text-slate-600">An administrator issues the letter. Save the draft and tell them it is ready.</p>
           )}
         </section>
       )}

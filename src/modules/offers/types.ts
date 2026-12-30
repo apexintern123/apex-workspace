@@ -18,7 +18,6 @@ export type OfferLetter = OfferFields & {
   createdByName: string;
   issuedAt: string | null;
   issuedByName: string | null;
-  adminSignature: string | null;
   employeeSignature: string | null;
   employeeSignedAt: string | null;
   updatedAt: string | null;

@@ -49,3 +49,6 @@ next-env.d.ts
 firestore-debug.log
 ui-debug.log
 .firebase/
+
+# Director signature, stamp and seal: never committed (they live in the database, see scripts/upload-signoff.mjs)
+/private-assets/
