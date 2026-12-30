@@ -44,9 +44,9 @@ It deploys two indexes (history, and attendance filtered by employee). Re-run th
 ## Emailing salary slips
 Admin and HR can email a closed month's slip (PDF attached) to the employee from the Payroll page. It sends from the company mailbox over SMTP. Set these on Vercel and in `.env.local`:
 
-- `SMTP_USER`: the mailbox, e.g. hr@yourcompany.in (Google Workspace or Gmail)
+- `SMTP_USER`: the mailbox to send from. Emails go out from karanrathod19@apexsmarthome.in with pratikshadubey16@apexsmarthome.in in CC, so use karanrathod19@apexsmarthome.in here (Google Workspace)
 - `SMTP_PASSWORD`: a Google **App Password** for that mailbox (Google Account > Security > 2-Step Verification must be on > App passwords). Not the normal password.
-- Optional: `MAIL_FROM_NAME` (default "Apex Smart Home Automation"), `MAIL_FROM`, `MAIL_REPLY_TO`, `SMTP_HOST`, `SMTP_PORT` (default smtp.gmail.com, 465).
+- Optional: `MAIL_FROM_NAME`, `MAIL_FROM`, `MAIL_CC`, `MAIL_REPLY_TO`, `SMTP_HOST`, `SMTP_PORT` (default smtp.gmail.com, 465).
 
 Without these, the button shows "Email is not set up yet" and nothing is sent.
 
