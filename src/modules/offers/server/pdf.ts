@@ -65,7 +65,7 @@ export async function renderOffer(o: OfferLetter): Promise<Uint8Array> {
 
   const marginX = 52;
   const top = H - HEADER_PX * K - 26;
-  const bottom = (H - FOOTER_PX * K) + 24;
+  const bottom = (H - FOOTER_PX * K) + 14;
   const width = W - marginX * 2;
   let page!: PDFPage;
   let y = 0;
@@ -149,10 +149,10 @@ export async function renderOffer(o: OfferLetter): Promise<Uint8Array> {
 
   para("Terms", { f: bold, color: NAVY, gap: 5 });
   terms(o).forEach((t, i) => para(`${i + 1}.  ${t}`, { gap: 4, size: 9 }));
-  para("Please sign below to accept this offer. We look forward to working with you.", { gap: 10 });
+  para("Please sign below to accept this offer. We look forward to working with you.", { gap: 6 });
 
   // Signatures
-  need(95);
+  need(130); // room for the signature block and the seal under it
   const colW = width / 2;
   const sigY = y;
   page.drawText("Accepted by", { x: marginX + colW + 10, y: sigY, size: 9, font: bold, color: NAVY });
@@ -163,9 +163,11 @@ export async function renderOffer(o: OfferLetter): Promise<Uint8Array> {
     page.drawImage(img, { x, y: sigY - 8 - h, width: w, height: h });
   };
   await place(o.employeeSignature, marginX + colW + 10);
-  const lineY = sigY - 62;
+  const lineY = sigY - 58;
   // The director's signature, stamp and company seal go on every letter once it is issued.
-  if (!draft) await drawSignoff(doc, page, { x: marginX, baseY: lineY + 5, stampWidth: 150 });
+  // The round seal goes below the signature block, under the "Authorised Signatory" caption.
+  const sealSize = 52;
+  if (!draft) await drawSignoff(doc, page, { x: marginX, baseY: lineY + 3, stampWidth: 150, seal: { x: marginX + 4, y: lineY - 18 - sealSize, size: sealSize } });
   page.drawLine({ start: { x: marginX, y: lineY }, end: { x: marginX + colW - 30, y: lineY }, thickness: 0.6, color: GREY });
   page.drawLine({ start: { x: marginX + colW + 10, y: lineY }, end: { x: marginX + width, y: lineY }, thickness: 0.6, color: GREY });
   page.drawText("Authorised Signatory", { x: marginX, y: lineY - 12, size: 9, font, color: TEXT });

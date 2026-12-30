@@ -41,9 +41,9 @@ async function loadImages(): Promise<Images | null> {
 /**
  * Stamps the company's authorised sign-off on a page: the signature above the director stamp, and the round
  * seal next to the signature. `x` is the left edge, `baseY` the bottom edge of the stamp, `stampWidth` sets the
- * overall size. If the images have not been uploaded yet, nothing is drawn. Returns the block's height.
+ * overall size. `seal` puts the round seal exactly where the page needs it (bottom-left corner and size); without it the seal sits beside the signature. If the images have not been uploaded yet, nothing is drawn. Returns the block's height.
  */
-export async function drawSignoff(doc: PDFDocument, page: PDFPage, opts: { x: number; baseY: number; stampWidth: number }) {
+export async function drawSignoff(doc: PDFDocument, page: PDFPage, opts: { x: number; baseY: number; stampWidth: number; seal?: { x: number; y: number; size: number } }) {
   const images = await loadImages();
   if (!images) return 0;
   const [sig, stamp, seal] = await Promise.all([doc.embedPng(images.signature), doc.embedPng(images.stamp), doc.embedPng(images.seal)]);
@@ -51,12 +51,17 @@ export async function drawSignoff(doc: PDFDocument, page: PDFPage, opts: { x: nu
   const stampH = (stamp.height / stamp.width) * stampWidth;
   const sigW = stampWidth * 0.72;
   const sigH = (sig.height / sig.width) * sigW;
-  const sealD = stampWidth * 0.42;
+  const sealD = opts.seal?.size ?? stampWidth * 0.42;
   const blockH = stampH + 2 + sigH;
 
   page.drawImage(stamp, { x, y: baseY, width: stampWidth, height: stampH });
   page.drawImage(sig, { x: x + 4, y: baseY + stampH + 2, width: sigW, height: sigH });
-  page.drawImage(seal, { x: x + stampWidth - sealD * 0.1, y: baseY + (blockH - sealD) / 2, width: sealD, height: sealD });
+  page.drawImage(seal, {
+    x: opts.seal?.x ?? x + stampWidth - sealD * 0.1,
+    y: opts.seal?.y ?? baseY + (blockH - sealD) / 2,
+    width: sealD,
+    height: sealD,
+  });
   return blockH;
 }
 

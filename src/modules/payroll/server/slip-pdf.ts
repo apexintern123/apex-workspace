@@ -77,7 +77,9 @@ export async function renderSlip(d: SlipData, draft = false): Promise<Uint8Array
     text("Not paid yet", L, 1118, font, 10, GREY);
   }
   // Director's signature, stamp and company seal, just above the "Authorised signatory" line (also on the watermarked draft, so the layout can be checked).
-  await drawSignoff(doc, page, { x: X(605), baseY: Y(1190) - 6, stampWidth: 112 });
+  // The round seal sits in the middle of the page, between the employee and authorised signature lines.
+  const sealSize = 54;
+  await drawSignoff(doc, page, { x: X(605), baseY: Y(1190) - 6, stampWidth: 112, seal: { x: page.getWidth() / 2 - sealSize / 2, y: Y(1190) - 12, size: sealSize } });
   if (draft) {
     const t = "DRAFT - NOT FINAL";
     const size = 64;
