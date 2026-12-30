@@ -21,22 +21,35 @@ describe("onboarding content", () => {
 });
 
 describe("details checks", () => {
-  const ok = Object.fromEntries(DETAIL_FIELDS.map((f) => [f.key, f.key === "dateOfBirth" ? "2000-01-01" : f.pattern ? ({ phone: "9876543210", emergencyPhone: "9876500000", aadhaarNumber: "123412341234", panNumber: "ABCDE1234F", bankAccount: "123456789", ifsc: "HDFC0001234" } as Record<string, string>)[f.key] : "x"]));
-  it("accepts good input and capitalises PAN and IFSC", () => {
-    const r = detailsSchema.parse({ ...ok, panNumber: "abcde1234f", ifsc: "hdfc0001234" });
-    expect(r.panNumber).toBe("ABCDE1234F");
-    expect(r.ifsc).toBe("HDFC0001234");
+  const vals: Record<string, string> = { phone: "9876543210", motherPhone: "9876500000", fatherPhone: "9876500001", bankAccount: "123456789", ifsc: "HDFC0001234", experience: "fresher", dateOfBirth: "2000-01-01" };
+  const ok = Object.fromEntries(DETAIL_FIELDS.map((f) => [f.key, vals[f.key] ?? "x"]));
+  it("accepts good input and capitalises IFSC", () => {
+    expect(detailsSchema.parse({ ...ok, ifsc: "hdfc0001234" }).ifsc).toBe("HDFC0001234");
+  });
+  it("asks for the Aadhaar address and both parents, not the Aadhaar or PAN number", () => {
+    const keys = DETAIL_FIELDS.map((f) => f.key);
+    expect(keys).toEqual(expect.arrayContaining(["aadhaarAddress", "motherName", "motherPhone", "fatherName", "fatherPhone", "experience"]));
+    expect(keys).not.toContain("aadhaarNumber");
+    expect(keys).not.toContain("panNumber");
   });
   it("cleans spaces and +91, and the error names the field", () => {
-    const r = detailsSchema.parse({ ...ok, phone: "+91 98765 43210", emergencyPhone: "098765-00000", aadhaarNumber: "1234 1234 1234" });
-    expect([r.phone, r.emergencyPhone, r.aadhaarNumber]).toEqual(["9876543210", "9876500000", "123412341234"]);
-    const bad = detailsSchema.safeParse({ ...ok, emergencyPhone: "12345" });
+    const r = detailsSchema.parse({ ...ok, phone: "+91 98765 43210", motherPhone: "098765-00000" });
+    expect([r.phone, r.motherPhone]).toEqual(["9876543210", "9876500000"]);
+    const bad = detailsSchema.safeParse({ ...ok, fatherPhone: "12345" });
     expect(bad.success).toBe(false);
-    expect(JSON.stringify(bad.error)).toContain("Emergency contact number");
+    expect(JSON.stringify(bad.error)).toContain("Father's mobile number");
   });
-  it("rejects a short phone, a bad Aadhaar and an empty required field", () => {
+  it("rejects a short phone, a bad experience value and an empty required field", () => {
     expect(detailsSchema.safeParse({ ...ok, phone: "12345" }).success).toBe(false);
-    expect(detailsSchema.safeParse({ ...ok, aadhaarNumber: "1234" }).success).toBe(false);
+    expect(detailsSchema.safeParse({ ...ok, experience: "maybe" }).success).toBe(false);
     expect(detailsSchema.safeParse({ ...ok, fullName: "  " }).success).toBe(false);
+    expect(detailsSchema.safeParse({ ...ok, aadhaarAddress: "" }).success).toBe(false);
+  });
+});
+
+describe("previous-job documents", () => {
+  it("are only asked of people who have worked before", () => {
+    const prev = DOCUMENTS.filter((d) => d.experienceOnly).map((d) => d.key);
+    expect(prev).toEqual(["prev_offer", "prev_experience", "prev_salary"]);
   });
 });

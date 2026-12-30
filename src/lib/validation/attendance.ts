@@ -18,10 +18,24 @@ export const addSessionSchema = z.object({
 });
 export type AddSessionInput = z.infer<typeof addSessionSchema>;
 
+/** Each task must say something real: a few words, not "work" or "calls". */
+export const TASK_MIN_WORDS = 4;
+export const taskWords = (s: string) => s.trim().split(/\s+/).filter(Boolean);
+export const taskIsEnough = (s: string) => {
+  const w = taskWords(s);
+  return w.length >= TASK_MIN_WORDS && new Set(w.map((x) => x.toLowerCase())).size >= 3; // not "work work work work"
+};
+
 /** Today's to-do list, compulsory at clock-in. */
 export const clockInSchema = z.object({
   tasks: z
-    .array(z.string().trim().min(2, "Each task needs a few words").max(200, "Keep each task under 200 characters"))
+    .array(
+      z
+        .string()
+        .trim()
+        .max(200, "Keep each task under 200 characters")
+        .refine(taskIsEnough, `Write each task in at least ${TASK_MIN_WORDS} words, for example "Call 5 leads and update the sheet"`),
+    )
     .min(1, "Add at least one task for today")
     .max(20, "Up to 20 tasks"),
 });

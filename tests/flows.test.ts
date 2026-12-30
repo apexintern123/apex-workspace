@@ -97,13 +97,13 @@ d("server flows (emulator)", () => {
   it("clock-in needs a to-do list and clock-out needs every task marked", async () => {
     const { clockIn, clockOut } = await import("@/modules/attendance/server/service");
     const w = { uid: NEWBIE, name: "W2", employeeId: "EMP-w2" };
-    await clockIn(w, { tasks: ["Call 3 clients", "Send quotation"] });
+    await clockIn(w, { tasks: ["Call 3 clients about quotes", "Send the pending quotation today"] });
     await expect(clockOut(w, { done: [true], extra: "", note: "" })).rejects.toThrow(/every task/);
     await expect(clockOut(w, { done: [true, false], extra: "", note: "" })).rejects.toThrow(/short note/);
     await clockOut(w, { done: [true, false], extra: "Fixed a router", note: "Client was away" });
     const snap = await db.collection("attendance").where("uid", "==", NEWBIE).get();
     const row = snap.docs[0].data();
-    expect(row.tasks).toEqual([{ text: "Call 3 clients", done: true }, { text: "Send quotation", done: false }]);
+    expect(row.tasks).toEqual([{ text: "Call 3 clients about quotes", done: true }, { text: "Send the pending quotation today", done: false }]);
     expect(row.extraWork).toBe("Fixed a router");
     expect(row.endNote).toBe("Client was away");
     await db.collection("attendance").doc(snap.docs[0].id).delete();
@@ -247,8 +247,8 @@ d("server flows (emulator)", () => {
     const uid = "p1";
     const email = "newbie@x.com";
     const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200, 1)]).toString("base64");
-    const good = { fullName: "Newbie Kumar", phone: "9876543210", dateOfBirth: "2000-01-01", address: "1 Main Road, Surat", emergencyName: "Parent", emergencyPhone: "9876500000",
-      aadhaarNumber: "123412341234", panNumber: "abcde1234f", bankName: "HDFC", bankAccount: "123456789012", ifsc: "hdfc0001234" };
+    const good = { fullName: "Newbie Kumar", phone: "9876543210", dateOfBirth: "2000-01-01", address: "1 Main Road, Surat", aadhaarAddress: "1 Main Road, Surat", motherName: "Mom", motherPhone: "9876500000", fatherName: "Dad", fatherPhone: "9876500001",
+      experience: "experienced", bankName: "HDFC", bankAccount: "123456789012", ifsc: "hdfc0001234" };
 
     // an offer letter written for this email, issued by the admin
     const offerId = await createOffer(HR, { candidateName: "Newbie Kumar", email, designation: "Engineer", department: "", workLocation: "Surat", reportingTo: "Karan", employmentType: "fulltime" as const, internshipMonths: 0, monthlySalary: 20_000, joiningDate: "2027-01-05", workingHours: "9 to 6", probationMonths: 3, noticeDays: 30 });
@@ -261,7 +261,7 @@ d("server flows (emulator)", () => {
     await svc.saveDetails(uid, good);
     let v = await svc.getOnboarding(uid, email);
     expect(v.step).toBe("offer");
-    expect(v.details?.panNumber).toBe("ABCDE1234F"); // normalised to capitals
+    expect(v.details?.ifsc).toBe("HDFC0001234"); // normalised to capitals
 
     await svc.signOffer(uid, email, sig);
     await expect(svc.signOffer(uid, email, sig)).rejects.toThrow(/already signed/);
@@ -274,6 +274,16 @@ d("server flows (emulator)", () => {
     await expect(svc.saveDocument(uid, "passport", "a.jpg", "image/jpeg", jpeg)).rejects.toThrow(/Unknown document/);
     await expect(svc.confirmDocuments(uid)).rejects.toThrow(/Still needed/);
     for (const k of ["aadhaar", "pan", "photo", "bank"]) await svc.saveDocument(uid, k, `${k}.jpg`, "image/jpeg", jpeg);
+    // someone who has worked before must upload the previous-job papers or explain why they can't
+    await expect(svc.confirmDocuments(uid)).rejects.toThrow(/Previous job: offer letter/);
+    await expect(svc.saveMissingReason(uid, "aadhaar", "I lost my Aadhaar card")).rejects.toThrow(/previous-job/);
+    await expect(svc.saveMissingReason(uid, "prev_salary", "lost")).rejects.toThrow(/at least/);
+    await svc.saveMissingReason(uid, "prev_offer", "The company closed down, no letter given");
+    await svc.saveMissingReason(uid, "prev_experience", "Misplaced it, will ask HR to reissue");
+    await svc.saveMissingReason(uid, "prev_salary", "Paid in cash, never got a slip");
+    await svc.saveDocument(uid, "prev_salary", "slip.jpg", "image/jpeg", jpeg); // uploading later replaces the reason
+    expect((await svc.getOnboarding(uid, email)).missingDocs.prev_salary).toBeUndefined();
+    expect((await svc.getOnboarding(uid, email)).missingDocs.prev_offer).toMatch(/closed down/);
     await svc.confirmDocuments(uid);
     expect((await svc.getOnboarding(uid, email)).step).toBe("terms");
 

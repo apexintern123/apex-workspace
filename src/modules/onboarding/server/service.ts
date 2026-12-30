@@ -4,7 +4,7 @@ import { adminDb } from "@/lib/firebase/admin";
 import { ApiError } from "@/lib/api/http";
 import { tsToIso } from "@/lib/firebase/serialize";
 import { getAccessState } from "@/lib/auth/session";
-import { ALLOWED_MIME, DOCUMENTS, MAX_FILE_BYTES, QUIZ, TERMS_VERSION } from "../content";
+import { ALLOWED_MIME, DOCUMENTS, MAX_FILE_BYTES, MIN_REASON_CHARS, QUIZ, TERMS_VERSION } from "../content";
 import { QUIZ_ANSWERS } from "./answers";
 import { detailsSchema, type OnboardingDetails } from "../schema";
 import type { OfferLetter } from "@/modules/offers/types";
@@ -21,6 +21,8 @@ export type OnboardingView = {
   step: Step;
   details: OnboardingDetails | null;
   uploaded: { key: string; name: string; size: number; mime: string }[];
+  /** Previous-job documents they can't provide: document key -> their reason. */
+  missingDocs: Record<string, string>;
   offer: { refNo: string; signed: boolean } | null;
   termsAccepted: boolean;
   failedAttempts: number;
@@ -43,6 +45,18 @@ export async function offerForEmail(email: string): Promise<OfferLetter | null> 
   if (live.length === 0) return null;
   live.sort((a, b) => Number(b.data().version ?? 1) - Number(a.data().version ?? 1));
   return getOffer(live[0].id);
+}
+
+const asReasons = (v: unknown): Record<string, string> =>
+  v && typeof v === "object" ? Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, r]) => [k, String(r)])) : {};
+
+/** Documents this person has to deal with: previous-job papers only for people who have worked before. */
+export const documentsFor = (details: OnboardingDetails | null | undefined) =>
+  DOCUMENTS.filter((d) => !d.experienceOnly || details?.experience === "experienced");
+
+/** Required documents that are neither uploaded nor explained with a reason. */
+function stillNeeded(details: OnboardingDetails | null | undefined, have: Set<string>, reasons: Record<string, string>) {
+  return documentsFor(details).filter((d) => d.required && !have.has(d.key) && !(d.experienceOnly && reasons[d.key]));
 }
 
 async function ensure(uid: string) {
@@ -75,6 +89,7 @@ export async function getOnboarding(uid: string, email: string): Promise<Onboard
     step,
     details: (x.details as OnboardingDetails) ?? null,
     uploaded,
+    missingDocs: asReasons(x.missingDocs),
     offer: offer ? { refNo: offer.refNo, signed: offer.status === "signed" } : null,
     termsAccepted,
     failedAttempts: Number(x.failedAttempts ?? 0),
@@ -108,15 +123,24 @@ export async function saveDocument(uid: string, key: string, name: string, mime:
   if (buf.length === 0) throw new ApiError(400, "That file is empty.");
   if (buf.length > MAX_FILE_BYTES) throw new ApiError(413, "That file is too big. Upload a photo of the document, or a PDF under 700 KB.");
   if (sniff(buf) !== mime) throw new ApiError(400, "That file isn't a valid photo or PDF.");
-  await mustBeEditable(uid);
+  const ref = await mustBeEditable(uid);
   await docsCol().doc(docId(uid, key)).set({ uid, key, name: name.slice(0, 120), mime, size: buf.length, data: buf, uploadedAt: FieldValue.serverTimestamp() });
+  await ref.update({ [`missingDocs.${key}`]: FieldValue.delete() }); // a file replaces any earlier "I don't have it"
+}
+
+/** "I don't have this document": a reason for the admin, who can still approve. An empty reason takes it back. */
+export async function saveMissingReason(uid: string, key: string, reason: string) {
+  const spec = DOCUMENTS.find((d) => d.key === key);
+  if (!spec?.experienceOnly) throw new ApiError(400, "You can only explain missing previous-job documents.");
+  const text = reason.trim();
+  if (text !== "" && text.length < MIN_REASON_CHARS) throw new ApiError(400, `Say why in a few words (at least ${MIN_REASON_CHARS} characters).`);
+  const ref = await mustBeEditable(uid);
+  await ref.update({ [`missingDocs.${key}`]: text === "" ? FieldValue.delete() : text.slice(0, 300) });
 }
 
 export async function confirmDocuments(uid: string) {
   const ref = await mustBeEditable(uid);
-  const have = new Set((await docsCol().where("uid", "==", uid).get()).docs.map((d) => String(d.data().key)));
-  const missing = DOCUMENTS.filter((d) => d.required && !have.has(d.key));
-  if (missing.length) throw new ApiError(400, `Still needed: ${missing.map((m) => m.label).join(", ")}.`);
+  await checkDocuments(uid);
   await ref.update({ docsConfirmedAt: FieldValue.serverTimestamp() });
 }
 
@@ -165,13 +189,14 @@ export async function resubmit(uid: string, email: string) {
   if (!x.details) throw new ApiError(400, "Fill in your details first.");
   const offer = await offerForEmail(email);
   if (offer && offer.status === "issued") throw new ApiError(400, "Sign your offer letter first.");
-  await confirmDocumentsInternal(uid);
+  await checkDocuments(uid);
   await ref.update({ status: "submitted", submittedAt: FieldValue.serverTimestamp(), changesNote: FieldValue.delete() });
 }
 
-async function confirmDocumentsInternal(uid: string) {
+async function checkDocuments(uid: string) {
+  const x = (await col().doc(uid).get()).data() ?? {};
   const have = new Set((await docsCol().where("uid", "==", uid).get()).docs.map((d) => String(d.data().key)));
-  const missing = DOCUMENTS.filter((d) => d.required && !have.has(d.key));
+  const missing = stillNeeded(x.details as OnboardingDetails | null, have, asReasons(x.missingDocs));
   if (missing.length) throw new ApiError(400, `Still needed: ${missing.map((m) => m.label).join(", ")}.`);
 }
 
@@ -205,6 +230,7 @@ export async function getReview(uid: string): Promise<ReviewView | null> {
     step: "waiting",
     details: (x.details as OnboardingDetails) ?? null,
     uploaded,
+    missingDocs: asReasons(x.missingDocs),
     offer: offer ? { refNo: offer.refNo, signed: offer.status === "signed" } : null,
     termsAccepted: Boolean(x.termsAcceptedAt),
     failedAttempts: Number(x.failedAttempts ?? 0),

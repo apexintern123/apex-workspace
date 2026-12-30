@@ -3,7 +3,8 @@ import { requireStaffPage } from "@/lib/auth/guards";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { card } from "@/components/ui/styles";
 import { formatIst } from "@/lib/time";
-import { DETAIL_FIELDS, DOCUMENTS } from "@/modules/onboarding/content";
+import { DETAIL_FIELDS } from "@/modules/onboarding/content";
+import { documentsFor } from "@/modules/onboarding/server/service";
 import { DocumentCard } from "@/modules/onboarding/components/DocumentCard";
 import { ReviewActions } from "@/modules/onboarding/components/ReviewActions";
 import { getReview } from "@/modules/onboarding/server/service";
@@ -31,7 +32,7 @@ export default async function OnboardingReviewPage(props: { params: Promise<{ ui
               {DETAIL_FIELDS.map((f) => (
                 <div key={f.key} className="flex flex-col gap-0.5 py-2 sm:flex-row sm:justify-between">
                   <dt className="text-slate-500">{f.label}</dt>
-                  <dd className="font-medium text-navy-900 sm:text-right">{r.details?.[f.key] || "-"}</dd>
+                  <dd className="font-medium text-navy-900 sm:text-right">{f.options?.find((o) => o.value === r.details?.[f.key])?.label ?? (r.details?.[f.key] || "-")}</dd>
                 </div>
               ))}
             </dl>
@@ -44,14 +45,28 @@ export default async function OnboardingReviewPage(props: { params: Promise<{ ui
           <h2 className="mb-1 text-sm font-semibold text-navy-900">Documents</h2>
           <p className="mb-2 text-xs text-slate-500">Tap Compare to see each document next to what the person typed.</p>
           <ul className="divide-y divide-slate-100 text-sm">
-            {DOCUMENTS.map((d) => {
+            {documentsFor(r.details).map((d) => {
               const up = r.uploaded.find((u) => u.key === d.key);
               if (up) {
                 const typed = d.compare.flatMap((k) => {
                   const f = DETAIL_FIELDS.find((x) => x.key === k);
-                  return f ? [{ label: f.label, value: r.details?.[k] ?? "", spaced: k === "aadhaarNumber" }] : [];
+                  return f ? [{ label: f.label, value: r.details?.[k] ?? "" }] : [];
                 });
                 return <DocumentCard key={d.key} uid={uid} docKey={d.key} label={d.label} mime={up.mime} typed={typed} />;
+              }
+              const reason = r.missingDocs[d.key];
+              if (reason) {
+                return (
+                  <li key={d.key} className="py-3">
+                    <p className="flex items-center justify-between gap-3">
+                      <span className="text-slate-700">{d.label}</span>
+                      <span className="text-amber-800">Not provided</span>
+                    </p>
+                    <p className="mt-1 rounded-lg bg-amber-50 px-3 py-2 text-amber-900">
+                      <span className="font-medium">Their reason:</span> {reason}
+                    </p>
+                  </li>
+                );
               }
               return (
                 <li key={d.key} className="flex items-center justify-between gap-3 py-3">
@@ -61,6 +76,7 @@ export default async function OnboardingReviewPage(props: { params: Promise<{ ui
               );
             })}
           </ul>
+          {r.details?.experience === "fresher" && <p className="mt-2 text-xs text-slate-500">Fresher: previous-job documents are not applicable.</p>}
         </section>
 
         <section className={`${card} p-4 text-sm`}>

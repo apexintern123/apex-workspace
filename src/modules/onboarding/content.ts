@@ -4,7 +4,11 @@
 export type DetailField = {
   key: string;
   label: string;
-  type: "text" | "tel" | "date" | "textarea";
+  type: "text" | "tel" | "date" | "textarea" | "select";
+  /** For type "select". */
+  options?: { value: string; label: string }[];
+  /** Shows a "same as ..." tick; when ticked, this field takes the value of the named field. */
+  sameAs?: { key: string; label: string };
   required: boolean;
   hint?: string;
   /** Regular expression the value must match (checked on the server too). */
@@ -20,10 +24,23 @@ export const DETAIL_FIELDS: DetailField[] = [
   { key: "phone", label: "Mobile number", type: "tel", required: true, mobile: true, hint: "10 digits", pattern: "^[6-9]\\d{9}$", patternMessage: "Enter a 10 digit mobile number" },
   { key: "dateOfBirth", label: "Date of birth", type: "date", required: true },
   { key: "address", label: "Current address", type: "textarea", required: true },
-  { key: "emergencyName", label: "Emergency contact name", type: "text", required: true },
-  { key: "emergencyPhone", label: "Emergency contact number", type: "tel", required: true, mobile: true, pattern: "^[6-9]\\d{9}$", patternMessage: "Enter a 10 digit mobile number" },
-  { key: "aadhaarNumber", label: "Aadhaar number", type: "tel", required: true, hint: "12 digits", pattern: "^\\d{12}$", patternMessage: "Aadhaar is 12 digits, no spaces" },
-  { key: "panNumber", label: "PAN number", type: "text", required: true, upper: true, pattern: "^[A-Z]{5}\\d{4}[A-Z]$", patternMessage: "PAN looks like ABCDE1234F" },
+  { key: "aadhaarAddress", label: "Address on your Aadhaar card", type: "textarea", required: true, sameAs: { key: "address", label: "Same as my current address" } },
+  { key: "motherName", label: "Mother's name", type: "text", required: true },
+  { key: "motherPhone", label: "Mother's mobile number", type: "tel", required: true, mobile: true, hint: "10 digits", pattern: "^[6-9]\\d{9}$", patternMessage: "Enter a 10 digit mobile number" },
+  { key: "fatherName", label: "Father's name", type: "text", required: true },
+  { key: "fatherPhone", label: "Father's mobile number", type: "tel", required: true, mobile: true, hint: "10 digits", pattern: "^[6-9]\\d{9}$", patternMessage: "Enter a 10 digit mobile number" },
+  {
+    key: "experience",
+    label: "Work experience",
+    type: "select",
+    required: true,
+    options: [
+      { value: "fresher", label: "Fresher (no previous job)" },
+      { value: "experienced", label: "I have worked before" },
+    ],
+    pattern: "^(fresher|experienced)$",
+    patternMessage: "Choose one",
+  },
   { key: "bankName", label: "Bank name", type: "text", required: true },
   { key: "bankAccount", label: "Bank account number", type: "tel", required: true, pattern: "^\\d{9,18}$", patternMessage: "Enter 9 to 18 digits" },
   { key: "ifsc", label: "IFSC code", type: "text", required: true, upper: true, pattern: "^[A-Z]{4}0[A-Z0-9]{6}$", patternMessage: "IFSC looks like HDFC0001234" },
@@ -36,15 +53,23 @@ export type DocSpec = {
   required: boolean;
   /** Typed fields the reviewer should compare against this document. */
   compare: string[];
+  /** Only for people who said they have worked before. They upload it, or explain why they can't (the admin decides). */
+  experienceOnly?: boolean;
 };
 
 export const DOCUMENTS: DocSpec[] = [
-  { key: "aadhaar", label: "Aadhaar card", hint: "Front and back in one photo or PDF", required: true, compare: ["fullName", "aadhaarNumber", "dateOfBirth", "address"] },
-  { key: "pan", label: "PAN card", hint: "Clear photo or PDF", required: true, compare: ["fullName", "panNumber", "dateOfBirth"] },
+  { key: "aadhaar", label: "Aadhaar card", hint: "Front and back in one photo or PDF", required: true, compare: ["fullName", "dateOfBirth", "aadhaarAddress"] },
+  { key: "pan", label: "PAN card", hint: "Clear photo or PDF", required: true, compare: ["fullName", "dateOfBirth"] },
   { key: "photo", label: "Passport-size photo", hint: "Recent, plain background", required: true, compare: ["fullName"] },
   { key: "bank", label: "Bank passbook or cancelled cheque", hint: "Page showing name, account number and IFSC", required: true, compare: ["fullName", "bankName", "bankAccount", "ifsc"] },
   { key: "education", label: "Highest education certificate", hint: "Optional", required: false, compare: ["fullName"] },
+  { key: "prev_offer", label: "Previous job: offer letter", hint: "From your last employer", required: true, experienceOnly: true, compare: ["fullName"] },
+  { key: "prev_experience", label: "Previous job: experience / relieving letter", hint: "From your last employer", required: true, experienceOnly: true, compare: ["fullName"] },
+  { key: "prev_salary", label: "Previous job: last salary slip", hint: "Your most recent one", required: true, experienceOnly: true, compare: ["fullName"] },
 ];
+
+/** The shortest reason accepted when someone can't provide a previous-job document. */
+export const MIN_REASON_CHARS = 10;
 
 /** Photos are shrunk on the phone; PDFs can't be, so they must be small. */
 export const MAX_FILE_BYTES = 700 * 1024;

@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, LogIn, LogOut, Plus, X } from "lucide-react";
 import { input } from "@/components/ui/styles";
+import { TASK_MIN_WORDS, taskIsEnough, taskWords } from "@/lib/validation/attendance";
 import type { TaskItem } from "../types";
 import { formatDuration, formatHms, formatIstClock, formatIstLongDate } from "@/lib/time";
 
@@ -47,7 +48,7 @@ export function ClockPanel({ name, activeSince, activeTasks, completedSeconds, s
   const allNotDoneNeedNote = answers.some((a) => a === false) && note.trim().length < 3;
   const ready = working
     ? answers.every((a) => a !== null) && !allNotDoneNeedNote
-    : cleanTodo.length > 0 && cleanTodo.every((t) => t.length >= 2);
+    : cleanTodo.length > 0 && cleanTodo.every(taskIsEnough);
 
   async function act() {
     if (!ready) return;
@@ -108,22 +109,31 @@ export function ClockPanel({ name, activeSince, activeTasks, completedSeconds, s
       {!working && (
         <div className="mt-6">
           <p className="text-sm font-medium text-navy-900">Today&rsquo;s to-do list</p>
-          <p className="text-xs text-slate-500">Compulsory. Write what you plan to finish today, then clock in.</p>
+          <p className="text-xs text-slate-500">
+            Compulsory. Write what you plan to finish today, one task per line, each in at least {TASK_MIN_WORDS} words. For example: &ldquo;Call 5 leads and update the sheet&rdquo;.
+          </p>
           <ul className="mt-2 space-y-2">
             {todo.map((t, i) => (
-              <li key={i} className="flex gap-2">
-                <input
-                  value={t}
-                  maxLength={200}
-                  onChange={(e) => setTodo(todo.map((x, j) => (j === i ? e.target.value : x)))}
-                  placeholder={`Task ${i + 1}`}
-                  aria-label={`Task ${i + 1}`}
-                  className={input}
-                />
-                {todo.length > 1 && (
-                  <button type="button" onClick={() => setTodo(todo.filter((_, j) => j !== i))} aria-label={`Remove task ${i + 1}`} className="flex min-h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100">
-                    <X className="h-4 w-4" aria-hidden />
-                  </button>
+              <li key={i}>
+                <div className="flex gap-2">
+                  <input
+                    value={t}
+                    maxLength={200}
+                    onChange={(e) => setTodo(todo.map((x, j) => (j === i ? e.target.value : x)))}
+                    placeholder={`Task ${i + 1}`}
+                    aria-label={`Task ${i + 1}`}
+                    className={input}
+                  />
+                  {todo.length > 1 && (
+                    <button type="button" onClick={() => setTodo(todo.filter((_, j) => j !== i))} aria-label={`Remove task ${i + 1}`} className="flex min-h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100">
+                      <X className="h-4 w-4" aria-hidden />
+                    </button>
+                  )}
+                </div>
+                {t.trim() !== "" && !taskIsEnough(t) && (
+                  <p className="mt-1 text-xs text-amber-700">
+                    Add more detail: {taskWords(t).length} of {TASK_MIN_WORDS} words{taskWords(t).length >= TASK_MIN_WORDS ? " (use different words)" : ""}.
+                  </p>
                 )}
               </li>
             ))}

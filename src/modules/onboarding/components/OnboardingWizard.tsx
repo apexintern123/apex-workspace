@@ -8,7 +8,7 @@ import { Logo } from "@/components/brand/Logo";
 import { SignOutButton } from "@/components/layout/SignOutButton";
 import { SignaturePad } from "@/components/ui/SignaturePad";
 import { btn, input } from "@/components/ui/styles";
-import { DETAIL_FIELDS, DOCUMENTS, MAX_FILE_BYTES, QUIZ, TERMS, TERMS_TITLE } from "../content";
+import { DETAIL_FIELDS, DOCUMENTS, MAX_FILE_BYTES, MIN_REASON_CHARS, QUIZ, TERMS, TERMS_TITLE } from "../content";
 import type { OnboardingView } from "../server/service";
 
 type Api = <T = unknown>(url: string, body?: unknown) => Promise<T | null>;
@@ -130,20 +130,46 @@ export function OnboardingWizard({ view, name, email }: { view: OnboardingView; 
 const label = "block text-slate-600";
 
 function DetailsForm({ view, call, busy, submitLabel }: { view: OnboardingView; call: Api; busy: string | null; submitLabel: string }) {
+  // "Same as ..." ticks (Aadhaar address). New forms start ticked; saved ones are ticked if the two matched.
+  const [same, setSame] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(DETAIL_FIELDS.filter((d) => d.sameAs).map((d) => [d.key, view.details ? (view.details[d.key] ?? "") === (view.details[d.sameAs!.key] ?? "") : true])),
+  );
   return (
     <form
       onSubmit={async (e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
-        await call("/api/onboarding/details", Object.fromEntries(DETAIL_FIELDS.map((d) => [d.key, String(f.get(d.key) ?? "")])));
+        await call(
+          "/api/onboarding/details",
+          Object.fromEntries(DETAIL_FIELDS.map((d) => [d.key, String(f.get(d.sameAs && same[d.key] ? d.sameAs.key : d.key) ?? "")])),
+        );
       }}
       className="space-y-4"
     >
       {DETAIL_FIELDS.map((f) => (
-        <label key={f.key} className={label}>
+        <div key={f.key}>
+        {f.sameAs && (
+          <label className="mb-1 flex items-start gap-3 text-slate-700">
+            <input type="checkbox" checked={same[f.key]} onChange={(e) => setSame({ ...same, [f.key]: e.target.checked })} className="mt-0.5 h-5 w-5" />
+            <span>{f.sameAs.label}</span>
+          </label>
+        )}
+        {f.sameAs && same[f.key] ? null : (
+        <label className={label}>
           {f.label}
           {f.hint && <span className="text-slate-400"> ({f.hint})</span>}
-          {f.type === "textarea" ? (
+          {f.type === "select" ? (
+            <select name={f.key} required={f.required} defaultValue={view.details?.[f.key] ?? ""} className={`${input} mt-1`}>
+              <option value="" disabled>
+                Choose
+              </option>
+              {f.options?.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          ) : f.type === "textarea" ? (
             <textarea name={f.key} required={f.required} rows={3} defaultValue={view.details?.[f.key] ?? ""} className={`${input} mt-1 py-2`} />
           ) : (
             <input
@@ -157,6 +183,8 @@ function DetailsForm({ view, call, busy, submitLabel }: { view: OnboardingView; 
             />
           )}
         </label>
+        )}
+        </div>
       ))}
       <button type="submit" disabled={busy !== null} className={`${btn.primary} w-full`}>
         {busy === "/api/onboarding/details" && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
@@ -224,9 +252,12 @@ function DocumentsList({ view, setError, call }: { view: OnboardingView; setErro
     }
   }
   void call;
+  const experienced = view.details?.experience === "experienced";
   return (
+    <>
+    {!experienced && <p className="mb-3 text-xs text-slate-500">Previous-job documents are not needed because you said you are a fresher.</p>}
     <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200">
-      {DOCUMENTS.map((d) => {
+      {DOCUMENTS.filter((d) => !d.experienceOnly || experienced).map((d) => {
         const up = view.uploaded.find((u) => u.key === d.key);
         return (
           <li key={d.key} className="px-3 py-3">
@@ -240,15 +271,88 @@ function DocumentsList({ view, setError, call }: { view: OnboardingView; setErro
               {up ? "Replace file" : "Choose photo or PDF"}
               <input type="file" accept="image/*,application/pdf" className="sr-only" disabled={working !== null} onChange={(e) => { void pick(d.key, e.target.files?.[0]); e.target.value = ""; }} />
             </label>
+            {d.experienceOnly && !up && <MissingReason docKey={d.key} saved={view.missingDocs[d.key] ?? ""} setError={setError} />}
           </li>
         );
       })}
     </ul>
+    </>
+  );
+}
+
+/** "I don't have this": a reason the admin reads before deciding. */
+function MissingReason({ docKey, saved, setError }: { docKey: string; saved: string; setError: (m: string) => void }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState(saved);
+  const [saving, setSaving] = useState(false);
+  async function save(reason: string) {
+    setSaving(true);
+    setError("");
+    try {
+      const res = await fetch("/api/onboarding/documents/missing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: docKey, reason }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) setError(data.error ?? "Could not save. Try again.");
+      else {
+        setOpen(false);
+        if (reason === "") setText("");
+        router.refresh();
+      }
+    } catch {
+      setError("Network problem. Check your connection and try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+  if (saved && !open) {
+    return (
+      <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
+        <p>
+          <span className="font-semibold">Not provided. Your reason:</span> {saved}
+        </p>
+        <div className="mt-1 flex gap-3">
+          <button type="button" onClick={() => setOpen(true)} className="font-medium underline">
+            Edit reason
+          </button>
+          <button type="button" disabled={saving} onClick={() => save("")} className="font-medium underline">
+            Remove (I will upload it)
+          </button>
+        </div>
+      </div>
+    );
+  }
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="mt-2 text-sm font-medium text-brand-700 underline">
+        I don&rsquo;t have this document
+      </button>
+    );
+  }
+  return (
+    <div className="mt-2">
+      <label className="block text-xs text-slate-600">
+        Why can&rsquo;t you provide it? The administrator will read this and decide.
+        <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={300} rows={2} placeholder="e.g. Misplaced it, the company has closed" className={`${input} mt-1 py-2`} />
+      </label>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <button type="button" disabled={saving || text.trim().length < MIN_REASON_CHARS} onClick={() => save(text)} className={btn.primary}>
+          {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+          Save reason
+        </button>
+        <button type="button" onClick={() => setOpen(false)} className={btn.ghost}>
+          Cancel
+        </button>
+      </div>
+      {text.trim().length < MIN_REASON_CHARS && <p className="mt-1 text-xs text-slate-500">At least {MIN_REASON_CHARS} characters.</p>}
+    </div>
   );
 }
 
 function DocumentsStep({ view, call, busy, setError }: { view: OnboardingView; call: Api; busy: string | null; setError: (m: string) => void }) {
-  const ready = DOCUMENTS.filter((d) => d.required).every((d) => view.uploaded.some((u) => u.key === d.key));
+  const experienced = view.details?.experience === "experienced";
+  const ready = DOCUMENTS.filter((d) => d.required && (!d.experienceOnly || experienced)).every(
+    (d) => view.uploaded.some((u) => u.key === d.key) || (d.experienceOnly && Boolean(view.missingDocs[d.key])),
+  );
   return (
     <>
       <h2 className="mb-1 text-base font-semibold text-navy-900">Upload your documents</h2>
@@ -258,7 +362,7 @@ function DocumentsStep({ view, call, busy, setError }: { view: OnboardingView; c
         {busy === "/api/onboarding/documents/done" && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
         Continue
       </button>
-      {!ready && <p className="mt-2 text-xs text-slate-500">Upload every required document to continue.</p>}
+      {!ready && <p className="mt-2 text-xs text-slate-500">Upload every required document to continue. For previous-job papers you do not have, tap &ldquo;I don&rsquo;t have this document&rdquo; and give a reason.</p>}
     </>
   );
 }
