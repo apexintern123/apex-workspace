@@ -322,6 +322,18 @@ d("server flows (emulator)", () => {
     const user = (await db.collection("users").doc(uid).get()).data();
     expect(user?.name).toBe("Newbie Kumar");
     expect([user?.department, user?.designation]).toEqual(["Field Sales", "Field Sales Executive"]);
+
+    // an admin can switch someone to "no bank account yet" and back, and the numbers never reach the audit log
+    const { setBankDetails, getBankDetails } = await import("@/modules/employees/server/service");
+    await expect(setBankDetails(ADMIN.uid, uid, { hasBank: "no", noBankReason: "soon" })).rejects.toThrow();
+    await setBankDetails(ADMIN.uid, uid, { hasBank: "no", noBankReason: "Opening an account next week" });
+    expect(await getBankDetails(uid)).toMatchObject({ hasBank: "no", bankAccount: "", noBankReason: "Opening an account next week" });
+    await setBankDetails(ADMIN.uid, uid, { hasBank: "yes", bankName: "SBI", bankAccount: "987654321098", ifsc: "sbin0001234" });
+    expect(await getBankDetails(uid)).toMatchObject({ hasBank: "yes", bankName: "SBI", ifsc: "SBIN0001234", noBankReason: "" });
+    expect(((await db.collection("users").doc(uid).get()).data()?.onboardingDetails as Record<string, string>).bankAccount).toBe("987654321098");
+    const logs = (await db.collection("auditLogs").where("action", "==", "BANK_DETAILS_UPDATED").get()).docs.map((d: { data: () => unknown }) => JSON.stringify(d.data()));
+    expect(logs.length).toBe(2);
+    expect(logs.join("")).not.toContain("987654321098");
     expect(user?.phone).toBe("9876543210");
     expect(user?.employmentStatus).toBe("active");
 

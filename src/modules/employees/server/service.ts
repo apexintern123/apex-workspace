@@ -359,3 +359,36 @@ export async function updateEmployee(adminUid: string, uid: string, input: Updat
     });
   });
 }
+
+/** Administrators only (enforced by the route). Changes the bank details on file, e.g. when someone who had no account opens one. Only the fact it changed is logged, never the numbers. */
+export async function setBankDetails(adminUid: string, uid: string, input: Record<string, string>) {
+  const { applyConditions, detailsSchema } = await import("@/modules/onboarding/schema");
+  const db = adminDb();
+  const onRef = db.collection("onboarding").doc(uid);
+  const userRef = db.collection("users").doc(uid);
+  const [on, user] = await Promise.all([onRef.get(), userRef.get()]);
+  const current = (on.data()?.details ?? null) as Record<string, string> | null;
+  if (!user.exists || !current) throw new ApiError(404, "This person has no joining details on file, so there is nothing to update.");
+  if (user.data()?.role === "admin") throw new ApiError(400, "Administrators are not on payroll.");
+  const merged = detailsSchema.parse({ ...current, hasBank: input.hasBank, bankName: input.bankName ?? "", bankAccount: input.bankAccount ?? "", ifsc: input.ifsc ?? "", noBankReason: input.noBankReason ?? "" });
+  const { details, problem } = applyConditions(merged);
+  if (problem) throw new ApiError(400, problem);
+  const batch = db.batch();
+  batch.update(onRef, { details, updatedAt: FieldValue.serverTimestamp() });
+  batch.update(userRef, { onboardingDetails: details, updatedAt: FieldValue.serverTimestamp() });
+  batch.set(db.collection("auditLogs").doc(), {
+    action: "BANK_DETAILS_UPDATED",
+    targetUid: uid,
+    performedBy: adminUid,
+    detail: { employeeId: str(user.data()?.employeeId), hasBank: details.hasBank },
+    createdAt: FieldValue.serverTimestamp(),
+  });
+  await batch.commit();
+}
+
+/** The bank section of someone's joining details, for the edit form. */
+export async function getBankDetails(uid: string): Promise<{ hasBank: string; bankName: string; bankAccount: string; ifsc: string; noBankReason: string } | null> {
+  const d = ((await adminDb().collection("onboarding").doc(uid).get()).data()?.details ?? null) as Record<string, string> | null;
+  if (!d) return null;
+  return { hasBank: d.hasBank ?? "", bankName: d.bankName ?? "", bankAccount: d.bankAccount ?? "", ifsc: d.ifsc ?? "", noBankReason: d.noBankReason ?? "" };
+}

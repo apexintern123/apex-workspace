@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { ChevronLeft, FolderOpen } from "lucide-react";
 import { requireStaffPage } from "@/lib/auth/guards";
 import { ROLE_LABEL } from "@/types";
-import { getEmployee } from "@/modules/employees/server/service";
+import { getBankDetails, getEmployee } from "@/modules/employees/server/service";
+import { BankForm } from "@/modules/employees/components/BankForm";
 import { listSessionsForAdmin } from "@/modules/attendance/server/admin";
 import { AdminSessionList } from "@/modules/attendance/components/AdminSessionList";
 import { AddSessionForm } from "@/modules/attendance/components/AddSessionForm";
@@ -30,6 +31,7 @@ export default async function EmployeePage(props: { params: Promise<{ uid: strin
   const joiningSnap = await adminDb().collection("onboarding").doc(params.uid).get();
   const hasJoiningFile = joiningSnap.exists;
   const noBank = joiningSnap.data()?.details?.hasBank === "no";
+  const bank = me.role === "admin" && employee.role !== "admin" ? await getBankDetails(params.uid) : null;
 
   const rows: [string, string][] = [
     ["Employee ID", employee.employeeId],
@@ -77,6 +79,7 @@ export default async function EmployeePage(props: { params: Promise<{ uid: strin
       {hasJoiningFile && me.role === "admin" && <DriveBackupButton uid={employee.uid} label="Back up documents to Google Drive" />}
       {me.role === "admin" && <RoleForm uid={employee.uid} role={employee.role} isSelf={me.uid === employee.uid} />}
       {canEditPay && <FlexibleForm uid={employee.uid} flexible={employee.flexibleHours} />}
+      {bank && <BankForm uid={employee.uid} bank={bank} />}
       {canEditPay && <SalaryForm uid={employee.uid} monthlySalary={employee.monthlySalary} />}
 
       {canEditDetails && (

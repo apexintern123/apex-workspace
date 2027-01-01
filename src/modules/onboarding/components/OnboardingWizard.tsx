@@ -352,7 +352,6 @@ function MissingReason({ docKey, saved, setError }: { docKey: string; saved: str
 }
 
 function DocumentsStep({ view, call, busy, setError }: { view: OnboardingView; call: Api; busy: string | null; setError: (m: string) => void }) {
-  const experienced = view.details?.experience === "experienced";
   const ready = DOCUMENTS.filter((d) => d.required && documentApplies(d, view.details)).every(
     (d) => view.uploaded.some((u) => u.key === d.key) || (d.experienceOnly && Boolean(view.missingDocs[d.key])),
   );
