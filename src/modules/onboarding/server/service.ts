@@ -4,9 +4,9 @@ import { adminDb } from "@/lib/firebase/admin";
 import { ApiError } from "@/lib/api/http";
 import { tsToIso } from "@/lib/firebase/serialize";
 import { getAccessState } from "@/lib/auth/session";
-import { ALLOWED_MIME, DOCUMENTS, MAX_FILE_BYTES, MIN_REASON_CHARS, QUIZ, TERMS_VERSION } from "../content";
+import { ALLOWED_MIME, DOCUMENTS, documentApplies, MAX_FILE_BYTES, MIN_REASON_CHARS, QUIZ, TERMS_VERSION } from "../content";
 import { QUIZ_ANSWERS } from "./answers";
-import { detailsSchema, type OnboardingDetails } from "../schema";
+import { applyConditions, detailsSchema, type OnboardingDetails } from "../schema";
 import type { OfferLetter } from "@/modules/offers/types";
 
 const col = () => adminDb().collection("onboarding");
@@ -52,7 +52,7 @@ const asReasons = (v: unknown): Record<string, string> =>
 
 /** Documents this person has to deal with: previous-job papers only for people who have worked before. */
 export const documentsFor = (details: OnboardingDetails | null | undefined) =>
-  DOCUMENTS.filter((d) => !d.experienceOnly || details?.experience === "experienced");
+  DOCUMENTS.filter((d) => documentApplies(d, details));
 
 /** Required documents that are neither uploaded nor explained with a reason. */
 function stillNeeded(details: OnboardingDetails | null | undefined, have: Set<string>, reasons: Record<string, string>) {
@@ -105,7 +105,9 @@ async function mustBeEditable(uid: string) {
 }
 
 export async function saveDetails(uid: string, input: unknown) {
-  const details = detailsSchema.parse(input);
+  const parsed = detailsSchema.parse(input);
+  const { details, problem } = applyConditions(parsed);
+  if (problem) throw new ApiError(400, problem);
   const ref = await mustBeEditable(uid);
   await ref.update({ details, updatedAt: FieldValue.serverTimestamp() });
 }

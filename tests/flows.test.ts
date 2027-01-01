@@ -258,7 +258,7 @@ d("server flows (emulator)", () => {
     const email = "newbie@x.com";
     const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200, 1)]).toString("base64");
     const good = { fullName: "Newbie Kumar", phone: "9876543210", dateOfBirth: "2000-01-01", address: "1 Main Road, Surat", aadhaarAddress: "1 Main Road, Surat", motherName: "Mom", motherPhone: "9876500000", fatherName: "Dad", fatherPhone: "9876500001",
-      experience: "experienced", bankName: "HDFC", bankAccount: "123456789012", ifsc: "hdfc0001234" };
+      hasBank: "yes", experience: "experienced", bankName: "HDFC", bankAccount: "123456789012", ifsc: "hdfc0001234" };
 
     // an offer letter written for this email, issued by the admin
     const offerId = await createOffer(HR, { candidateName: "Newbie Kumar", email, designation: "Engineer", department: "Sales" as const, workLocation: "Surat", reportingTo: "Karan", employmentType: "fulltime" as const, internshipMonths: 0, monthlySalary: 20_000, joiningDate: "2027-01-05", workingHours: "9 to 6", probationMonths: 3, noticeDays: 30 });

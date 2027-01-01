@@ -8,7 +8,7 @@ import { Logo } from "@/components/brand/Logo";
 import { SignOutButton } from "@/components/layout/SignOutButton";
 import { SignaturePad } from "@/components/ui/SignaturePad";
 import { btn, input } from "@/components/ui/styles";
-import { DETAIL_FIELDS, DOCUMENTS, MAX_FILE_BYTES, MIN_REASON_CHARS, QUIZ, TERMS, TERMS_TITLE } from "../content";
+import { DETAIL_FIELDS, DOCUMENTS, documentApplies, fieldApplies, MAX_FILE_BYTES, MIN_REASON_CHARS, QUIZ, TERMS, TERMS_TITLE } from "../content";
 import type { OnboardingView } from "../server/service";
 
 type Api = <T = unknown>(url: string, body?: unknown) => Promise<T | null>;
@@ -134,6 +134,9 @@ function DetailsForm({ view, call, busy, submitLabel }: { view: OnboardingView; 
   const [same, setSame] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(DETAIL_FIELDS.filter((d) => d.sameAs).map((d) => [d.key, view.details ? (view.details[d.key] ?? "") === (view.details[d.sameAs!.key] ?? "") : true])),
   );
+  // Answers that other fields depend on (bank account yes/no), so those fields show and hide as they change.
+  const [answers, setAnswers] = useState<Record<string, string>>(() => Object.fromEntries(DETAIL_FIELDS.filter((d) => d.when).map((d) => [d.when!.key, view.details?.[d.when!.key] ?? ""])));
+  const watched = new Set(DETAIL_FIELDS.flatMap((d) => (d.when ? [d.when.key] : [])));
   return (
     <form
       onSubmit={async (e) => {
@@ -146,7 +149,7 @@ function DetailsForm({ view, call, busy, submitLabel }: { view: OnboardingView; 
       }}
       className="space-y-4"
     >
-      {DETAIL_FIELDS.map((f) => (
+      {DETAIL_FIELDS.filter((f) => fieldApplies(f, answers)).map((f) => (
         <div key={f.key}>
         {f.sameAs && (
           <label className="mb-1 flex items-start gap-3 text-slate-700">
@@ -159,7 +162,7 @@ function DetailsForm({ view, call, busy, submitLabel }: { view: OnboardingView; 
           {f.label}
           {f.hint && <span className="text-slate-400"> ({f.hint})</span>}
           {f.type === "select" ? (
-            <select name={f.key} required={f.required} defaultValue={view.details?.[f.key] ?? ""} className={`${input} mt-1`}>
+            <select name={f.key} required={f.required} defaultValue={view.details?.[f.key] ?? ""} onChange={watched.has(f.key) ? (e) => setAnswers({ ...answers, [f.key]: e.target.value }) : undefined} className={`${input} mt-1`}>
               <option value="" disabled>
                 Choose
               </option>
@@ -257,7 +260,7 @@ function DocumentsList({ view, setError, call }: { view: OnboardingView; setErro
     <>
     {!experienced && <p className="mb-3 text-xs text-slate-500">Previous-job documents are not needed because you said you are a fresher.</p>}
     <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200">
-      {DOCUMENTS.filter((d) => !d.experienceOnly || experienced).map((d) => {
+      {DOCUMENTS.filter((d) => documentApplies(d, view.details)).map((d) => {
         const up = view.uploaded.find((u) => u.key === d.key);
         return (
           <li key={d.key} className="px-3 py-3">
@@ -350,7 +353,7 @@ function MissingReason({ docKey, saved, setError }: { docKey: string; saved: str
 
 function DocumentsStep({ view, call, busy, setError }: { view: OnboardingView; call: Api; busy: string | null; setError: (m: string) => void }) {
   const experienced = view.details?.experience === "experienced";
-  const ready = DOCUMENTS.filter((d) => d.required && (!d.experienceOnly || experienced)).every(
+  const ready = DOCUMENTS.filter((d) => d.required && documentApplies(d, view.details)).every(
     (d) => view.uploaded.some((u) => u.key === d.key) || (d.experienceOnly && Boolean(view.missingDocs[d.key])),
   );
   return (

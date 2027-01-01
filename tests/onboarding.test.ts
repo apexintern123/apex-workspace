@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { DETAIL_FIELDS, DOCUMENTS, QUIZ } from "@/modules/onboarding/content";
-import { detailsSchema } from "@/modules/onboarding/schema";
+import { DETAIL_FIELDS, DOCUMENTS, QUIZ, documentApplies } from "@/modules/onboarding/content";
+import { applyConditions, detailsSchema } from "@/modules/onboarding/schema";
 
 vi.mock("server-only", () => ({}));
 
@@ -21,7 +21,7 @@ describe("onboarding content", () => {
 });
 
 describe("details checks", () => {
-  const vals: Record<string, string> = { phone: "9876543210", motherPhone: "9876500000", fatherPhone: "9876500001", bankAccount: "123456789", ifsc: "HDFC0001234", experience: "fresher", dateOfBirth: "2000-01-01" };
+  const vals: Record<string, string> = { phone: "9876543210", motherPhone: "9876500000", fatherPhone: "9876500001", bankAccount: "123456789", ifsc: "HDFC0001234", experience: "fresher", dateOfBirth: "2000-01-01", hasBank: "yes" };
   const ok = Object.fromEntries(DETAIL_FIELDS.map((f) => [f.key, vals[f.key] ?? "x"]));
   it("accepts good input and capitalises IFSC", () => {
     expect(detailsSchema.parse({ ...ok, ifsc: "hdfc0001234" }).ifsc).toBe("HDFC0001234");
@@ -44,6 +44,32 @@ describe("details checks", () => {
     expect(detailsSchema.safeParse({ ...ok, experience: "maybe" }).success).toBe(false);
     expect(detailsSchema.safeParse({ ...ok, fullName: "  " }).success).toBe(false);
     expect(detailsSchema.safeParse({ ...ok, aadhaarAddress: "" }).success).toBe(false);
+  });
+});
+
+describe("no bank account", () => {
+  const vals: Record<string, string> = { phone: "9876543210", motherPhone: "9876500000", fatherPhone: "9876500001", bankAccount: "123456789", ifsc: "HDFC0001234", experience: "fresher", dateOfBirth: "2000-01-01", hasBank: "yes" };
+  const ok = Object.fromEntries(DETAIL_FIELDS.map((f) => [f.key, vals[f.key] ?? "x"]));
+  const noBank = { ...ok, hasBank: "no", bankName: "", bankAccount: "", ifsc: "", noBankReason: "Opening an account next week" };
+
+  it("needs a reason instead of bank details, and drops the bank details it was given", () => {
+    const parsed = detailsSchema.parse(noBank);
+    expect(applyConditions(parsed).problem).toBeNull();
+    const withJunk = applyConditions(detailsSchema.parse({ ...noBank, bankName: "HDFC", bankAccount: "123456789", ifsc: "HDFC0001234" }));
+    expect([withJunk.details.bankName, withJunk.details.bankAccount, withJunk.details.ifsc]).toEqual(["", "", ""]);
+    expect(applyConditions(detailsSchema.parse({ ...noBank, noBankReason: "" })).problem).toMatch(/required/);
+    expect(applyConditions(detailsSchema.parse({ ...noBank, noBankReason: "later" })).problem).toMatch(/a little more/);
+  });
+
+  it("with a bank account the bank details are required and the reason is dropped", () => {
+    expect(applyConditions(detailsSchema.parse({ ...ok, bankName: "" })).problem).toMatch(/Bank name is required/);
+    expect(applyConditions(detailsSchema.parse({ ...ok, noBankReason: "left over" })).details.noBankReason).toBe("");
+  });
+
+  it("the passbook is only asked of people who have an account", () => {
+    const bank = DOCUMENTS.find((d) => d.key === "bank")!;
+    expect(documentApplies(bank, { hasBank: "yes" })).toBe(true);
+    expect(documentApplies(bank, { hasBank: "no" })).toBe(false);
   });
 });
 

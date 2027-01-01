@@ -3,7 +3,7 @@ import { requireStaffPage } from "@/lib/auth/guards";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { card } from "@/components/ui/styles";
 import { formatIst } from "@/lib/time";
-import { DETAIL_FIELDS } from "@/modules/onboarding/content";
+import { DETAIL_FIELDS, fieldApplies } from "@/modules/onboarding/content";
 import { documentsFor } from "@/modules/onboarding/server/service";
 import { DocumentCard } from "@/modules/onboarding/components/DocumentCard";
 import { ReviewActions } from "@/modules/onboarding/components/ReviewActions";
@@ -29,8 +29,8 @@ export default async function OnboardingReviewPage(props: { params: Promise<{ ui
           <h2 className="mb-3 text-sm font-semibold text-navy-900">Personal details</h2>
           {r.details ? (
             <dl className="divide-y divide-slate-100 text-sm">
-              {DETAIL_FIELDS.map((f) => (
-                <div key={f.key} className="flex flex-col gap-0.5 py-2 sm:flex-row sm:justify-between">
+              {DETAIL_FIELDS.filter((f) => fieldApplies(f, r.details)).map((f) => (
+                <div key={f.key} className={`flex flex-col gap-0.5 py-2 sm:flex-row sm:justify-between ${f.key === "noBankReason" ? "rounded-lg bg-amber-50 px-3" : ""}`}>
                   <dt className="text-slate-500">{f.label}</dt>
                   <dd className="font-medium text-navy-900 sm:text-right">{f.options?.find((o) => o.value === r.details?.[f.key])?.label ?? (r.details?.[f.key] || "-")}</dd>
                 </div>

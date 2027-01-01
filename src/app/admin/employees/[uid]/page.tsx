@@ -27,7 +27,9 @@ export default async function EmployeePage(props: { params: Promise<{ uid: strin
   const history = await listSessionsForAdmin(params.uid, 60);
   const active = employee.employmentStatus === "active";
   // People who joined through onboarding have their details and documents on file.
-  const hasJoiningFile = (await adminDb().collection("onboarding").doc(params.uid).get()).exists;
+  const joiningSnap = await adminDb().collection("onboarding").doc(params.uid).get();
+  const hasJoiningFile = joiningSnap.exists;
+  const noBank = joiningSnap.data()?.details?.hasBank === "no";
 
   const rows: [string, string][] = [
     ["Employee ID", employee.employeeId],
@@ -36,6 +38,7 @@ export default async function EmployeePage(props: { params: Promise<{ uid: strin
     ["Department", employee.department || "Not set"],
     ["Designation", employee.designation || "Not set"],
     ["Joined", employee.joiningDate],
+    ...(noBank ? ([["Bank account", "None yet. Pay by cash or UPI"]] as [string, string][]) : []),
   ];
 
   return (

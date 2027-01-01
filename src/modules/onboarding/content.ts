@@ -17,7 +17,15 @@ export type DetailField = {
   upper?: boolean;
   /** Indian mobile number: spaces, dashes and a +91 or 0 in front are removed before checking. */
   mobile?: boolean;
+  /** Only asked (and required) when another field has this value. Otherwise it is left empty. */
+  when?: { key: string; value: string };
+  /** Shortest accepted answer, for free-text explanations. */
+  minChars?: number;
 };
+
+/** Does this field apply, given the answers so far? */
+export const fieldApplies = (f: { when?: { key: string; value: string } }, details: Record<string, string> | null | undefined) =>
+  !f.when || (details?.[f.when.key] ?? "") === f.when.value;
 
 export const DETAIL_FIELDS: DetailField[] = [
   { key: "fullName", label: "Full name (as on Aadhaar)", type: "text", required: true },
@@ -41,9 +49,30 @@ export const DETAIL_FIELDS: DetailField[] = [
     pattern: "^(fresher|experienced)$",
     patternMessage: "Choose one",
   },
-  { key: "bankName", label: "Bank name", type: "text", required: true },
-  { key: "bankAccount", label: "Bank account number", type: "tel", required: true, pattern: "^\\d{9,18}$", patternMessage: "Enter 9 to 18 digits" },
-  { key: "ifsc", label: "IFSC code", type: "text", required: true, upper: true, pattern: "^[A-Z]{4}0[A-Z0-9]{6}$", patternMessage: "IFSC looks like HDFC0001234" },
+  {
+    key: "hasBank",
+    label: "Do you have a bank account?",
+    type: "select",
+    required: true,
+    options: [
+      { value: "yes", label: "Yes" },
+      { value: "no", label: "No, I don't have one yet" },
+    ],
+    pattern: "^(yes|no)$",
+    patternMessage: "Choose one",
+  },
+  { key: "bankName", label: "Bank name", type: "text", required: true, when: { key: "hasBank", value: "yes" } },
+  { key: "bankAccount", label: "Bank account number", type: "tel", required: true, pattern: "^\\d{9,18}$", patternMessage: "Enter 9 to 18 digits", when: { key: "hasBank", value: "yes" } },
+  { key: "ifsc", label: "IFSC code", type: "text", required: true, upper: true, pattern: "^[A-Z]{4}0[A-Z0-9]{6}$", patternMessage: "IFSC looks like HDFC0001234", when: { key: "hasBank", value: "yes" } },
+  {
+    key: "noBankReason",
+    label: "Why no bank account, and when will you have one?",
+    hint: "Your salary can be paid in cash or UPI until then",
+    type: "textarea",
+    required: true,
+    minChars: 10,
+    when: { key: "hasBank", value: "no" },
+  },
 ];
 
 export type DocSpec = {
@@ -55,13 +84,19 @@ export type DocSpec = {
   compare: string[];
   /** Only for people who said they have worked before. They upload it, or explain why they can't (the admin decides). */
   experienceOnly?: boolean;
+  /** Only asked when another detail has this value (e.g. the passbook only if they have a bank account). */
+  when?: { key: string; value: string };
 };
+
+/** Is this document asked of this person? */
+export const documentApplies = (d: { experienceOnly?: boolean; when?: { key: string; value: string } }, details: Record<string, string> | null | undefined) =>
+  (!d.experienceOnly || details?.experience === "experienced") && fieldApplies(d, details);
 
 export const DOCUMENTS: DocSpec[] = [
   { key: "aadhaar", label: "Aadhaar card", hint: "Front and back in one photo or PDF", required: true, compare: ["fullName", "dateOfBirth", "aadhaarAddress"] },
   { key: "pan", label: "PAN card", hint: "Clear photo or PDF", required: true, compare: ["fullName", "dateOfBirth"] },
   { key: "photo", label: "Passport-size photo", hint: "Recent, plain background", required: true, compare: ["fullName"] },
-  { key: "bank", label: "Bank passbook or cancelled cheque", hint: "Page showing name, account number and IFSC", required: true, compare: ["fullName", "bankName", "bankAccount", "ifsc"] },
+  { key: "bank", label: "Bank passbook or cancelled cheque", hint: "Page showing name, account number and IFSC", required: true, compare: ["fullName", "bankName", "bankAccount", "ifsc"], when: { key: "hasBank", value: "yes" } },
   { key: "education", label: "Highest education certificate", hint: "Optional", required: false, compare: ["fullName"] },
   { key: "prev_offer", label: "Previous job: offer letter", hint: "From your last employer", required: true, experienceOnly: true, compare: ["fullName"] },
   { key: "prev_experience", label: "Previous job: experience / relieving letter", hint: "From your last employer", required: true, experienceOnly: true, compare: ["fullName"] },
