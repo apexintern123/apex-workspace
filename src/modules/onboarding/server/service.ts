@@ -8,6 +8,7 @@ import { ALLOWED_MIME, DOCUMENTS, documentApplies, MAX_FILE_BYTES, MIN_REASON_CH
 import { QUIZ_ANSWERS } from "./answers";
 import { applyConditions, detailsSchema, type OnboardingDetails } from "../schema";
 import type { OfferLetter } from "@/modules/offers/types";
+import { DIRECTOR_EMAILS } from "@/lib/org";
 
 const col = () => adminDb().collection("onboarding");
 const docsCol = () => adminDb().collection("onboardingDocs");
@@ -247,7 +248,7 @@ export async function getReview(uid: string): Promise<ReviewView | null> {
     offerId: offer?.id ?? null,
     offerSignedAt: offer?.employeeSignedAt ?? null,
     offerDepartment: offer?.department ?? "",
-    offerDesignation: offer?.designation ?? "",
+    offerDesignation: offer?.designation ?? (DIRECTOR_EMAILS.includes(email.toLowerCase()) ? "Director" : ""),
   };
 }
 

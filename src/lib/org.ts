@@ -2,6 +2,8 @@
 export const DEPARTMENTS = ["Sales", "Field Sales", "Technical Field Operation", "HR", "Digital Marketing & Graphics", "AI"] as const;
 /** Directors work across the whole company, so they need no single department. */
 export const isDirector = (designation: string) => /^directors?$/i.test(designation.trim());
+/** The company directors: their approval form is pre-filled with the designation "Director", and they need no offer letter. */
+export const DIRECTOR_EMAILS = ["aniketwaghela1225@gmail.com", "tamberohan991@gmail.com"];
 export type Department = (typeof DEPARTMENTS)[number];
 
 /** Suggestions shown while typing a designation. The field stays free text and optional. */
