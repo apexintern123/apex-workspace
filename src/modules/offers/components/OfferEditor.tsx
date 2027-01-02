@@ -18,6 +18,7 @@ export function OfferEditor({ offer, isAdmin, signoffReady = true }: { offer: Of
   const [error, setError] = useState<string | null>(null);
   const { ask, dialog } = useDialog();
   const [emailMsg, setEmailMsg] = useState<string | null>(null);
+  const [emailFailed, setEmailFailed] = useState(false);
   const [type, setType] = useState<"fulltime" | "internship">(offer?.employmentType ?? "fulltime");
   const [dept, setDept] = useState(offer?.department ?? "");
   const FLEX = "Flexible timings";
@@ -240,11 +241,12 @@ export function OfferEditor({ offer, isAdmin, signoffReady = true }: { offer: Of
                 disabled={busy === "email"}
                 onClick={async () => {
                   setEmailMsg(null);
+                  setEmailFailed(false);
                   if (!(await ask({ title: offer.emailedAt ? "Email this letter again?" : "Email this letter?", message: `It goes to ${offer.email} from karanrathod19@apexsmarthome.in, with Pratiksha in CC. The PDF is attached.`, confirmLabel: "Send email" }))) return;
                   if (await call("POST", `/api/admin/offers/${offer.id}/email`, {}, "email")) {
-                    setEmailMsg("Email sent.");
+                    setEmailMsg(`Email sent to ${offer.email}, with Pratiksha in CC.`);
                     router.refresh();
-                  }
+                  } else setEmailFailed(true);
                 }}
                 className={btn.ghost}
               >
@@ -253,6 +255,7 @@ export function OfferEditor({ offer, isAdmin, signoffReady = true }: { offer: Of
               </button>
               {offer.emailedAt && <p className="mt-1 text-xs text-slate-500">Last emailed {formatIst(new Date(offer.emailedAt))}</p>}
               {emailMsg && <p role="status" className="mt-1 text-sm text-emerald-700">{emailMsg}</p>}
+              {emailFailed && error && <p role="alert" className="mt-1 text-sm text-red-700">{error}</p>}
             </div>
           )}
           {offer.status !== "superseded" && (
