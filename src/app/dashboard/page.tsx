@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { requireEmployeePage } from "@/lib/auth/guards";
+import { myOffer } from "@/modules/offers/server/mine";
 import { getTodayState, listSessions } from "@/modules/attendance/server/service";
 import { ClockPanel } from "@/modules/attendance/components/ClockPanel";
 import { AttendanceCalendar, type CalDay } from "@/modules/attendance/components/AttendanceCalendar";
@@ -17,11 +19,12 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
   const month = monthParam && MONTH_RE.test(monthParam) && monthParam <= thisMonth ? monthParam : thisMonth;
   const range = monthRange(month);
   const state = await getTodayState(user.uid); // also closes a forgotten clock-out from an earlier day
-  const [recent, cal, missedToFix, myCorrections] = await Promise.all([
+  const [recent, cal, missedToFix, myCorrections, offer] = await Promise.all([
     listSessions(user.uid, 7),
     loadReport({ from: range.from, to: range.to, uid: user.uid }),
     listMissedToFix(user.uid),
     listMyCorrections(user.uid),
+    myOffer(user.email),
   ]);
   const mine = cal.report?.employees[0];
   const outcomes = missedOutcomes(mine?.days ?? []);
@@ -47,6 +50,11 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
 
   return (
     <div className="mx-auto max-w-xl">
+      {offer && !offer.signed && (
+        <Link href="/dashboard/profile#offer" className="mb-4 block rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <span className="font-semibold">Your offer letter is waiting for your signature.</span> Tap to read and sign it.
+        </Link>
+      )}
       <ClockPanel
         name={user.name}
         activeSince={state.active?.clockInAt ?? null}

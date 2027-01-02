@@ -5,10 +5,12 @@ import { formatDateKey } from "@/lib/time";
 import { formatInr } from "@/modules/payroll/month";
 import { PAY_MODE_LABEL } from "@/modules/payroll/runs";
 import { listMySlips } from "@/modules/payroll/server/runs";
+import { myOffer } from "@/modules/offers/server/mine";
+import { MyOfferCard } from "@/modules/offers/components/MyOfferCard";
 
 export default async function ProfilePage() {
   const user = await requireEmployeePage();
-  const slips = await listMySlips(user.uid);
+  const [slips, offer] = await Promise.all([listMySlips(user.uid), myOffer(user.email)]);
   const rows: [string, string][] = [
     ["Name", user.name],
     ["Email", user.email],
@@ -26,6 +28,12 @@ export default async function ProfilePage() {
           </div>
         ))}
       </dl>
+
+      {offer && (
+        <div className="mt-6">
+          <MyOfferCard refNo={offer.refNo} signed={offer.signed} signedAt={offer.signedAt} />
+        </div>
+      )}
 
       <h2 className="mb-3 mt-8 text-sm font-semibold text-navy-900">Salary slips</h2>
       {slips.length === 0 ? (

@@ -323,6 +323,18 @@ d("server flows (emulator)", () => {
     expect(user?.name).toBe("Newbie Kumar");
     expect([user?.department, user?.designation]).toEqual(["Field Sales", "Field Sales Executive"]);
 
+    // someone approved before their letter existed can still see it, and sign it from their Profile
+    const { myOffer, signMyOffer } = await import("@/modules/offers/server/mine");
+    expect(await myOffer("nobody@x.com")).toBeNull();
+    expect(await myOffer(email)).toMatchObject({ id: offerId, signed: true }); // signed during onboarding
+    await expect(signMyOffer(uid, email, "data:image/png;base64,AAAA")).rejects.toThrow(/already signed/);
+    const lateId = await createOffer(HR, { candidateName: "Late Letter", email: "late@x.com", designation: "", department: "Sales" as const, workLocation: "Surat", reportingTo: "", employmentType: "fulltime" as const, internshipMonths: 0, monthlySalary: 20_000, joiningDate: "2027-01-05", workingHours: "9 to 6", probationMonths: 3, noticeDays: 30 });
+    await issueOffer(ADMIN, lateId);
+    expect(await myOffer("late@x.com")).toMatchObject({ id: lateId, signed: false });
+    await expect(signMyOffer(uid, "nobody@x.com", "data:image/png;base64,AAAA")).rejects.toThrow(/no offer letter/);
+    await signMyOffer(uid, "late@x.com", "data:image/png;base64,AAAA");
+    expect(await myOffer("late@x.com")).toMatchObject({ id: lateId, signed: true });
+
     // an admin can switch someone to "no bank account yet" and back, and the numbers never reach the audit log
     const { setBankDetails, getBankDetails } = await import("@/modules/employees/server/service");
     await expect(setBankDetails(ADMIN.uid, uid, { hasBank: "no", noBankReason: "soon" })).rejects.toThrow();
