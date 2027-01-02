@@ -25,6 +25,7 @@ function toOffer(id: string, x: FirebaseFirestore.DocumentData): OfferLetter {
     issuedByName: typeof x.issuedByName === "string" ? x.issuedByName : null,
     employeeSignature: typeof x.employeeSignature === "string" ? x.employeeSignature : null,
     employeeSignedAt: tsToIso(x.employeeSignedAt),
+    emailedAt: tsToIso(x.emailedAt),
     updatedAt: tsToIso(x.updatedAt),
     candidateName: s(x.candidateName),
     email: s(x.email),
@@ -137,8 +138,8 @@ export async function reviseOffer(actor: Actor, id: string): Promise<string> {
   const existing = await col().where("supersedes", "==", id).where("status", "==", "draft").limit(1).get();
   if (!existing.empty) return existing.docs[0].id;
   const ref = col().doc();
-  const { id: _id, status: _s, issuedAt: _i, issuedByName: _ib, employeeSignature: _e, employeeSignedAt: _es, updatedAt: _u, createdByName: _c, supersedes: _sp, version, ...fields } = o;
-  void [_id, _s, _i, _ib, _e, _es, _u, _c, _sp];
+  const { id: _id, status: _s, issuedAt: _i, issuedByName: _ib, employeeSignature: _e, employeeSignedAt: _es, emailedAt: _em, updatedAt: _u, createdByName: _c, supersedes: _sp, version, ...fields } = o;
+  void [_id, _s, _i, _ib, _e, _es, _em, _u, _c, _sp];
   await ref.set({
     ...fields,
     version: version + 1,

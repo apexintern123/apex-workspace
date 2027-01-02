@@ -6,7 +6,7 @@ vi.mock("server-only", () => ({}));
 const sig = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 const offer = (over: Partial<OfferLetter> = {}): OfferLetter => ({
   id: "o1", refNo: "OFR-001", version: 1, status: "draft", supersedes: null, createdByName: "HR", issuedAt: null, issuedByName: null,
-  employeeSignature: null, employeeSignedAt: null, updatedAt: null, candidateName: "Asha Rao", email: "asha@example.com", designation: "Installation Engineer",
+  employeeSignature: null, employeeSignedAt: null, emailedAt: null, updatedAt: null, candidateName: "Asha Rao", email: "asha@example.com", designation: "Installation Engineer",
   department: "Technical Field Operation", workLocation: "Surat", reportingTo: "Karan, Pratiksha", employmentType: "fulltime", internshipMonths: 0, monthlySalary: 25_000, joiningDate: "2027-01-05",
   workingHours: "9:30 AM to 6:30 PM, Monday to Saturday", probationMonths: 3, noticeDays: 30, ...over,
 });

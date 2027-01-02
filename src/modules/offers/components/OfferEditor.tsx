@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Download, Loader2 } from "lucide-react";
+import { Download, Loader2, Mail } from "lucide-react";
+import { formatIst } from "@/lib/time";
 import { btn, card, input } from "@/components/ui/styles";
 import { useDialog } from "@/components/ui/useDialog";
 import { COMMON_DESIGNATIONS, DEPARTMENTS, DESIGNATIONS, type Department } from "../departments";
@@ -16,6 +17,7 @@ export function OfferEditor({ offer, isAdmin, signoffReady = true }: { offer: Of
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { ask, dialog } = useDialog();
+  const [emailMsg, setEmailMsg] = useState<string | null>(null);
   const [type, setType] = useState<"fulltime" | "internship">(offer?.employmentType ?? "fulltime");
   const [dept, setDept] = useState(offer?.department ?? "");
   const FLEX = "Flexible timings";
@@ -193,7 +195,7 @@ export function OfferEditor({ offer, isAdmin, signoffReady = true }: { offer: Of
                   The director&rsquo;s signature and stamp have not been uploaded yet, so this letter would be issued without them. Run scripts/upload-signoff.mjs first.
                 </p>
               )}
-              <p className="mb-3 mt-1 text-sm text-slate-600">Save any changes first. When you issue it, the director\u2019s signature, stamp and company seal are added automatically and the details are locked. To change something later, create a new version.</p>
+              <p className="mb-3 mt-1 text-sm text-slate-600">Save any changes first. When you issue it, the director&rsquo;s signature, stamp and company seal are added automatically and the details are locked. To change something later, create a new version.</p>
               <button
                 type="button"
                 disabled={busy === "issue"}
@@ -230,6 +232,28 @@ export function OfferEditor({ offer, isAdmin, signoffReady = true }: { offer: Of
             >
               Delete letter
             </button>
+          )}
+          {(offer.status === "issued" || offer.status === "signed") && (
+            <div className="w-full">
+              <button
+                type="button"
+                disabled={busy === "email"}
+                onClick={async () => {
+                  setEmailMsg(null);
+                  if (!(await ask({ title: offer.emailedAt ? "Email this letter again?" : "Email this letter?", message: `It goes to ${offer.email} from karanrathod19@apexsmarthome.in, with Pratiksha in CC. The PDF is attached.`, confirmLabel: "Send email" }))) return;
+                  if (await call("POST", `/api/admin/offers/${offer.id}/email`, {}, "email")) {
+                    setEmailMsg("Email sent.");
+                    router.refresh();
+                  }
+                }}
+                className={btn.ghost}
+              >
+                {busy === "email" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Mail className="h-4 w-4" aria-hidden />}
+                {offer.emailedAt ? "Email again" : "Email to candidate"}
+              </button>
+              {offer.emailedAt && <p className="mt-1 text-xs text-slate-500">Last emailed {formatIst(new Date(offer.emailedAt))}</p>}
+              {emailMsg && <p role="status" className="mt-1 text-sm text-emerald-700">{emailMsg}</p>}
+            </div>
           )}
           {offer.status !== "superseded" && (
             <button

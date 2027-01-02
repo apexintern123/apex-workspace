@@ -22,5 +22,7 @@ export type OfferLetter = Omit<OfferFields, "department"> & {
   issuedByName: string | null;
   employeeSignature: string | null;
   employeeSignedAt: string | null;
+  /** When it was last emailed to the candidate. */
+  emailedAt: string | null;
   updatedAt: string | null;
 };
