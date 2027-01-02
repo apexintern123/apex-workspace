@@ -247,7 +247,7 @@ export async function getReview(uid: string): Promise<ReviewView | null> {
     submittedAt: tsToIso(x.submittedAt),
     offerId: offer?.id ?? null,
     offerSignedAt: offer?.employeeSignedAt ?? null,
-    offerDepartment: offer?.department ?? "",
+    offerDepartment: offer?.department ?? (DIRECTOR_EMAILS.includes(email.toLowerCase()) ? "Director" : ""),
     offerDesignation: offer?.designation ?? (DIRECTOR_EMAILS.includes(email.toLowerCase()) ? "Director" : ""),
   };
 }

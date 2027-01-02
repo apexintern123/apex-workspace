@@ -26,7 +26,7 @@ describe("offer letter rules", () => {
   it("the department must be one of the six, the designation is optional free text", async () => {
     const { offerSchema } = await import("@/lib/validation/offers");
     const { DEPARTMENTS } = await import("@/modules/offers/departments");
-    expect([...DEPARTMENTS]).toEqual(["Sales", "Field Sales", "Technical Field Operation", "HR", "Digital Marketing & Graphics", "AI"]);
+    expect([...DEPARTMENTS]).toEqual(["Sales", "Field Sales", "Technical Field Operation", "HR", "Digital Marketing & Graphics", "AI", "Director"]);
     const base = { candidateName: "Asha Rao", email: "a@x.com", workLocation: "Surat", monthlySalary: 20000, joiningDate: "2027-01-05", workingHours: "Fixed", employmentType: "fulltime" as const, probationMonths: 3, noticeDays: 30 };
     expect(offerSchema.safeParse({ ...base, department: "Operations" }).success).toBe(false);
     expect(offerSchema.safeParse({ ...base, department: "" }).success).toBe(false);
